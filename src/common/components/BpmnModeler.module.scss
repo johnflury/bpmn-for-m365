@@ -18,6 +18,11 @@
   border: 1px solid;
   box-sizing: border-box;
   overflow: hidden;
+
+  // The "Live validation" checkbox in the dialog header replaces the built-in toggle button.
+  :global(.bjsl-button) {
+    display: none;
+  }
 }
 
 .status {

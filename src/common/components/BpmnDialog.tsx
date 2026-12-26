@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogBody,
@@ -41,6 +42,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
   const saveHandleRef: React.MutableRefObject<(() => Promise<boolean>) | undefined> = React.useRef();
   const zoomHandleRef: React.MutableRefObject<IZoomHandle | undefined> = React.useRef();
   const [saving, setSaving] = React.useState<boolean>(false);
+  const [liveValidation, setLiveValidation] = React.useState<boolean>(true);
   const [dirty, setDirty] = React.useState<boolean>(false);
   const [confirmOpen, setConfirmOpen] = React.useState<boolean>(false);
   const dirtyRef: React.MutableRefObject<boolean> = React.useRef<boolean>(false);
@@ -142,13 +144,21 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                 <Button appearance="subtle" aria-label={strings.ZoomInButton} title={strings.ZoomInButton}
                   icon={<AddRegular />} onClick={() => zoomHandleRef.current?.zoomIn()} />
               </div>
-              <Button
-                style={{ justifySelf: 'end' }}
-                appearance="subtle"
-                aria-label={strings.CloseButton}
-                icon={<DismissRegular />}
-                onClick={requestClose}
-              />
+              <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 4 }}>
+                {mode === 'edit' && (
+                  <Checkbox
+                    label={strings.LiveValidation}
+                    checked={liveValidation}
+                    onChange={(_, data) => setLiveValidation(!!data.checked)}
+                  />
+                )}
+                <Button
+                  appearance="subtle"
+                  aria-label={strings.CloseButton}
+                  icon={<DismissRegular />}
+                  onClick={requestClose}
+                />
+              </div>
             </div>
             <DialogContent style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               {mode === 'edit' ? (
@@ -159,6 +169,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   backgroundColor={backgroundColor}
                   textColor={textColor}
                   fill
+                  liveValidation={liveValidation}
                   onDirtyChange={setDirty}
                   saveHandleRef={saveHandleRef}
                   zoomHandleRef={zoomHandleRef}

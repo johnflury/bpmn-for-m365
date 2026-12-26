@@ -13,14 +13,40 @@ import {
 } from '@fluentui/react-components';
 import { SaveRegular } from '@fluentui/react-icons';
 import Modeler from 'bpmn-js/lib/Modeler';
+import lintModule from 'bpmn-js-bpmnlint';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
+import 'bpmn-js-bpmnlint/dist/assets/css/bpmn-js-bpmnlint.css';
 import './bpmn-font.css';
 
 import * as strings from 'BpmnCommonStrings';
 import styles from './BpmnModeler.module.scss';
 import type { IBpmnModelerProps } from './IBpmnModelerProps';
 import { BpmnConflictError } from '../services/BpmnService';
+import { bpmnlintConfig } from '../bpmnlint/lintConfig';
+
+interface ILinting {
+  update: () => void;
+  toggle: (active?: boolean) => boolean;
+  isActive: () => boolean;
+}
+
+// bpmn-js-bpmnlint re-lints on every change even while its overlays are off, so when
+// validation is disabled its update() is replaced by a no-op and no linting runs at all.
+function applyLiveValidation(modeler: Modeler, enabled: boolean): void {
+  const linting: ILinting = modeler.get('linting') as ILinting;
+  if (enabled) {
+    delete (linting as Partial<ILinting>).update;
+    if (linting.isActive()) {
+      linting.update();
+    } else {
+      linting.toggle(true);
+    }
+  } else {
+    linting.update = () => { /* validation disabled */ };
+    linting.toggle(false);
+  }
+}
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -28,7 +54,9 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElement<IBpmnModelerProps> {
-  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, onDirtyChange, saveHandleRef, zoomHandleRef } = props;
+  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, liveValidation = true, onDirtyChange, saveHandleRef, zoomHandleRef } = props;
+  const liveValidationRef: React.MutableRefObject<boolean> = React.useRef<boolean>(liveValidation);
+  liveValidationRef.current = liveValidation;
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const modelerRef: React.MutableRefObject<Modeler | undefined> = React.useRef<Modeler | undefined>();
@@ -102,12 +130,17 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
     const modeler: Modeler = new Modeler({
       container,
       keyboard: { bindTo: container },
+      additionalModules: [lintModule],
+      linting: { bpmnlint: bpmnlintConfig, active: true },
       bpmnRenderer: {
         defaultFillColor: colorsRef.current.bg,
         defaultStrokeColor: colorsRef.current.fg
       }
     });
     modelerRef.current = modeler;
+    if (!liveValidationRef.current) {
+      applyLiveValidation(modeler, false);
+    }
 
     if (zoomHandleRef) {
       const canvas = modeler.get('canvas') as { zoom: (v?: number | string) => number };
@@ -143,6 +176,12 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
       modeler.destroy();
     };
   }, [workingXml, themeKey]);
+
+  React.useEffect(() => {
+    if (modelerRef.current) {
+      applyLiveValidation(modelerRef.current, liveValidation);
+    }
+  }, [liveValidation]);
 
   // On theme change, snapshot current edits and recreate the modeler with the new colors.
   const firstColorRun: React.MutableRefObject<boolean> = React.useRef<boolean>(true);

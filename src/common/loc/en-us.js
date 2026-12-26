@@ -5,6 +5,7 @@ define([], function() {
     "ErrorTitle": "Unable to display the diagram",
     "LoadFileError": "The file could not be read: {0}",
     "InvalidBpmnError": "The file is not a valid BPMN 2.0 diagram: {0}",
+    "InvalidDmnError": "The file is not a valid DMN diagram: {0}",
     "SaveButton": "Save",
     "Saving": "Saving...",
     "Saved": "Saved",
@@ -22,6 +23,7 @@ define([], function() {
     "DiscardTitle": "Discard unsaved changes?",
     "DiscardMessage": "Your changes to this diagram have not been saved and will be lost.",
     "DiscardButton": "Discard changes",
+    "LiveValidation": "Live validation",
     "KeepEditingButton": "Keep editing"
   }
 });

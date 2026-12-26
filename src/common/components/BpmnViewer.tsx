@@ -148,8 +148,7 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
           style={{
             display: showCanvas ? 'block' : 'none',
             height: fill ? undefined : fullPage ? 'calc(100vh - 160px)' : undefined,
-            background: backgroundColor,
-            borderColor: textColor
+            background: backgroundColor
           }}
         />
       </section>

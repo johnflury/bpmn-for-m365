@@ -4,6 +4,7 @@ declare interface IBpmnCommonStrings {
   ErrorTitle: string;
   LoadFileError: string;
   InvalidBpmnError: string;
+  InvalidDmnError: string;
   SaveButton: string;
   Saving: string;
   Saved: string;
@@ -21,6 +22,7 @@ declare interface IBpmnCommonStrings {
   DiscardTitle: string;
   DiscardMessage: string;
   DiscardButton: string;
+  LiveValidation: string;
   KeepEditingButton: string;
 }
 

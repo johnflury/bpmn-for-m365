@@ -23,6 +23,9 @@
     "@microsoft/sp-webpart-base": "1.24.1",
     "@pnp/sp": "4.22.0",
     "bpmn-js": "18.33.1",
+    "bpmn-js-bpmnlint": "0.25.0",
+    "bpmnlint": "12.2.0",
+    "dmn-js": "18.2.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "tslib": "2.3.1"
