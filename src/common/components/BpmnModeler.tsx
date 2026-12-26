@@ -24,6 +24,7 @@ import styles from './BpmnModeler.module.scss';
 import type { IBpmnModelerProps } from './IBpmnModelerProps';
 import { BpmnConflictError } from '../services/BpmnService';
 import { bpmnlintConfig } from '../bpmnlint/lintConfig';
+import { fitViewport } from './fitViewport';
 
 interface ILinting {
   update: () => void;
@@ -147,7 +148,7 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
       zoomHandleRef.current = {
         zoomIn: () => canvas.zoom(canvas.zoom() * 1.25),
         zoomOut: () => canvas.zoom(canvas.zoom() / 1.25),
-        fit: () => canvas.zoom('fit-viewport')
+        fit: () => fitViewport(canvas as never)
       };
     }
 
@@ -157,7 +158,7 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
           return;
         }
         setLoadError(undefined);
-        (modeler.get('canvas') as { zoom: (v: string) => void }).zoom('fit-viewport');
+        fitViewport(modeler.get('canvas') as never);
         (modeler.get('eventBus') as { on: (e: string, cb: () => void) => void })
           .on('commandStack.changed', () => {
             setDirty(true);

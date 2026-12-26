@@ -15,6 +15,7 @@ import 'bpmn-js/dist/assets/bpmn-js.css';
 import * as strings from 'BpmnCommonStrings';
 import styles from './BpmnViewer.module.scss';
 import type { IBpmnViewerProps } from './IBpmnViewerProps';
+import { fitViewport } from './fitViewport';
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -79,12 +80,12 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
       zoomHandleRef.current = {
         zoomIn: () => canvas.zoom(canvas.zoom() * 1.25),
         zoomOut: () => canvas.zoom(canvas.zoom() / 1.25),
-        fit: () => canvas.zoom('fit-viewport')
+        fit: () => fitViewport(canvas as never)
       };
     }
     const fit: () => void = () => {
       try {
-        (viewer.get('canvas') as { zoom: (v: string) => void }).zoom('fit-viewport');
+        fitViewport(viewer.get('canvas') as never);
       } catch {
         // viewport not ready or nothing imported yet
       }

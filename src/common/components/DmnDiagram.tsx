@@ -23,6 +23,7 @@ import * as strings from 'BpmnCommonStrings';
 import styles from './DmnDiagram.module.scss';
 import type { IDmnDiagramProps } from './IDmnDiagramProps';
 import { BpmnConflictError } from '../services/BpmnService';
+import { fitViewport } from './fitViewport';
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -104,12 +105,18 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
       dmn.getActiveView()?.type === 'drd'
         ? dmn.getActiveViewer()?.get('canvas') as ICanvas | undefined
         : undefined;
+    const fitCanvas: () => void = () => {
+      const c: ICanvas | undefined = activeCanvas();
+      if (c) {
+        fitViewport(c as never);
+      }
+    };
 
     if (zoomHandleRef) {
       zoomHandleRef.current = {
         zoomIn: () => { const c: ICanvas | undefined = activeCanvas(); c?.zoom(c.zoom() * 1.25); },
         zoomOut: () => { const c: ICanvas | undefined = activeCanvas(); c?.zoom(c.zoom() / 1.25); },
-        fit: () => activeCanvas()?.zoom('fit-viewport')
+        fit: () => fitCanvas()
       };
     }
 
@@ -125,7 +132,7 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
         if (!cancelled) {
           setLoadError(undefined);
           onZoomSupportedChange?.(dmn.getActiveView()?.type === 'drd');
-          activeCanvas()?.zoom('fit-viewport');
+          fitCanvas();
         }
       })
       .catch((e: unknown) => {
