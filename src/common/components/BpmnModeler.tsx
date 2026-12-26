@@ -56,16 +56,18 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElement<IBpmnModelerProps> {
-  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, liveValidation = true, onDirtyChange, saveHandleRef, zoomHandleRef, linkResolver, onOpenLink } = props;
+  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, liveValidation = true, onDirtyChange, saveHandleRef, zoomHandleRef, linkResolver, decisionResolver, onOpenLink } = props;
   const liveValidationRef: React.MutableRefObject<boolean> = React.useRef<boolean>(liveValidation);
   liveValidationRef.current = liveValidation;
   const resolverRef = React.useRef(linkResolver);
   resolverRef.current = linkResolver;
+  const decisionResolverRef = React.useRef(decisionResolver);
+  decisionResolverRef.current = decisionResolver;
   const openRef = React.useRef(onOpenLink);
   openRef.current = onOpenLink;
   const refreshLinksRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
 
-  React.useEffect(() => { refreshLinksRef.current?.(); }, [linkResolver]);
+  React.useEffect(() => { refreshLinksRef.current?.(); }, [linkResolver, decisionResolver]);
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const modelerRef: React.MutableRefObject<Modeler | undefined> = React.useRef<Modeler | undefined>();
@@ -151,10 +153,15 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
       applyLiveValidation(modeler, false);
     }
 
-    refreshLinksRef.current = installCallActivityLinks(
+    const refreshProcessLinks: () => void = installCallActivityLinks(
       modeler as never, () => resolverRef.current, () => openRef.current,
       name => strings.OpenCalledProcess.replace('{0}', name)
     );
+    const refreshDecisionLinks: () => void = installCallActivityLinks(
+      modeler as never, () => decisionResolverRef.current, () => openRef.current,
+      name => strings.OpenCalledProcess.replace('{0}', name), 'bpmn:BusinessRuleTask'
+    );
+    refreshLinksRef.current = () => { refreshProcessLinks(); refreshDecisionLinks(); };
 
     if (zoomHandleRef) {
       const canvas = modeler.get('canvas') as { zoom: (v?: number | string) => number };

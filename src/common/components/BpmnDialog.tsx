@@ -10,6 +10,7 @@ import {
   DialogTitle,
   FluentProvider,
   IdPrefixProvider,
+  Spinner,
   webDarkTheme,
   webLightTheme
 } from '@fluentui/react-components';
@@ -22,6 +23,9 @@ import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { IZoomHandle } from './IBpmnViewerProps';
 import BpmnViewer from './BpmnViewer';
 import BpmnModeler from './BpmnModeler';
+
+// Loaded on demand so dmn-js is only fetched when a decision is opened from a diagram.
+const DmnDiagram = React.lazy(() => import(/* webpackChunkName: 'dmn-diagram' */ './DmnDiagram'));
 
 export interface IBpmnDialogProps {
   service: BpmnService;
@@ -43,8 +47,11 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
   const [current, setCurrent] = React.useState<ICalledFile>({ url: initialUrl, name: initialName });
   const [history, setHistory] = React.useState<ICalledFile[]>([]);
   const [linkResolver, setLinkResolver] = React.useState<CalledFileResolver | undefined>();
+  const [decisionResolver, setDecisionResolver] = React.useState<CalledFileResolver | undefined>();
+  const [zoomSupported, setZoomSupported] = React.useState<boolean>(true);
   const pendingActionRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
   const fileUrl: string = current.url;
+  const isDmn: boolean = /\.dmn$/i.test(current.name);
   const [mode, setMode] = React.useState<'view' | 'edit'>(initialMode);
   const saveHandleRef: React.MutableRefObject<(() => Promise<boolean>) | undefined> = React.useRef();
   const zoomHandleRef: React.MutableRefObject<IZoomHandle | undefined> = React.useRef();
@@ -102,10 +109,14 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
     }
   };
 
-  // Offer an open button on call activities whose name matches a .bpmn file in the same folder.
+  // Offer an open button on call activities (.bpmn) and business rule tasks (.dmn) whose name matches a file in the same folder.
   React.useEffect(() => {
     let cancelled: boolean = false;
     setLinkResolver(undefined);
+    setDecisionResolver(undefined);
+    if (isDmn) {
+      return undefined;
+    }
     const folder: string = fileUrl.substring(0, fileUrl.lastIndexOf('/'));
     service.getFolderFiles(folder)
       .then(files => {
@@ -113,14 +124,19 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
           return;
         }
         const byName: Map<string, ICalledFile> = new Map();
+        const decisionsByName: Map<string, ICalledFile> = new Map();
         files
           .filter(f => /\.bpmn$/i.test(f.name) && f.serverRelativeUrl !== fileUrl)
           .forEach(f => byName.set(normalizeProcessName(f.name.replace(/\.bpmn$/i, '')), { url: f.serverRelativeUrl, name: f.name }));
+        files
+          .filter(f => /\.dmn$/i.test(f.name))
+          .forEach(f => decisionsByName.set(normalizeProcessName(f.name.replace(/\.dmn$/i, '')), { url: f.serverRelativeUrl, name: f.name }));
         setLinkResolver(() => (activityName: string) => byName.get(normalizeProcessName(activityName)));
+        setDecisionResolver(() => (taskName: string) => decisionsByName.get(normalizeProcessName(taskName)));
       })
       .catch(() => { /* links are optional */ });
     return () => { cancelled = true; };
-  }, [service, fileUrl]);
+  }, [service, fileUrl, isDmn]);
 
   const requestClose: () => void = React.useCallback(() => {
     runUnlessDirty(() => close(false));
@@ -200,7 +216,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   <Button size="small" icon={<EditRegular />} onClick={() => setMode('edit')}>{strings.EditButton}</Button>
                 )}
               </div>
-              <div style={{ display: 'flex', gap: 4 }} role="toolbar">
+              <div style={{ display: 'flex', gap: 4, visibility: !isDmn || zoomSupported ? 'visible' : 'hidden' }} role="toolbar">
                 <Button appearance="subtle" aria-label={strings.ZoomOutButton} title={strings.ZoomOutButton}
                   icon={<SubtractRegular />} onClick={() => zoomHandleRef.current?.zoomOut()} />
                 <Button appearance="subtle" aria-label={strings.ZoomFitButton} title={strings.ZoomFitButton}
@@ -209,7 +225,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   icon={<AddRegular />} onClick={() => zoomHandleRef.current?.zoomIn()} />
               </div>
               <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 4 }}>
-                {mode === 'edit' && (
+                {mode === 'edit' && !isDmn && (
                   <Checkbox
                     label={strings.LiveValidation}
                     checked={liveValidation}
@@ -225,7 +241,22 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
               </div>
             </div>
             <DialogContent style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-              {mode === 'edit' ? (
+              {isDmn ? (
+                <React.Suspense fallback={<Spinner />}>
+                  <DmnDiagram
+                    key={`${fileUrl}|${mode}`}
+                    service={service}
+                    fileUrl={fileUrl}
+                    editable={mode === 'edit'}
+                    isDarkTheme={isDarkTheme}
+                    borderColor={textColor}
+                    onDirtyChange={setDirty}
+                    onZoomSupportedChange={setZoomSupported}
+                    saveHandleRef={saveHandleRef}
+                    zoomHandleRef={zoomHandleRef}
+                  />
+                </React.Suspense>
+              ) : mode === 'edit' ? (
                 <BpmnModeler
                   service={service}
                   fileUrl={fileUrl}
@@ -235,6 +266,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   fill
                   liveValidation={liveValidation}
                   linkResolver={linkResolver}
+                  decisionResolver={decisionResolver}
                   onOpenLink={openCalledFile}
                   onDirtyChange={setDirty}
                   saveHandleRef={saveHandleRef}
@@ -251,6 +283,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   textColor={textColor}
                   zoomHandleRef={zoomHandleRef}
                   linkResolver={linkResolver}
+                  decisionResolver={decisionResolver}
                   onOpenLink={openCalledFile}
                 />
               )}

@@ -22,5 +22,7 @@ export interface IBpmnViewerProps {
   zoomHandleRef?: React.MutableRefObject<IZoomHandle | undefined>;
   // Resolves a call activity name to a .bpmn file; matching call activities get an open button.
   linkResolver?: CalledFileResolver;
+  // Resolves a business rule task name to a .dmn file; matching tasks get an open button.
+  decisionResolver?: CalledFileResolver;
   onOpenLink?: (file: ICalledFile) => void;
 }

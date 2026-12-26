@@ -24,7 +24,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<IBpmnViewerProps> {
-  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef, linkResolver, onOpenLink } = props;
+  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef, linkResolver, decisionResolver, onOpenLink } = props;
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const [xml, setXml] = React.useState<string | undefined>();
@@ -32,11 +32,13 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
   const [error, setError] = React.useState<string | undefined>();
   const resolverRef = React.useRef(linkResolver);
   resolverRef.current = linkResolver;
+  const decisionResolverRef = React.useRef(decisionResolver);
+  decisionResolverRef.current = decisionResolver;
   const openRef = React.useRef(onOpenLink);
   openRef.current = onOpenLink;
   const refreshLinksRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
 
-  React.useEffect(() => { refreshLinksRef.current?.(); }, [linkResolver]);
+  React.useEffect(() => { refreshLinksRef.current?.(); }, [linkResolver, decisionResolver]);
 
   // Load the file content whenever the selected file changes.
   React.useEffect(() => {
@@ -82,10 +84,15 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
       }
     });
 
-    refreshLinksRef.current = installCallActivityLinks(
+    const refreshProcessLinks: () => void = installCallActivityLinks(
       viewer as never, () => resolverRef.current, () => openRef.current,
       name => strings.OpenCalledProcess.replace('{0}', name)
     );
+    const refreshDecisionLinks: () => void = installCallActivityLinks(
+      viewer as never, () => decisionResolverRef.current, () => openRef.current,
+      name => strings.OpenCalledProcess.replace('{0}', name), 'bpmn:BusinessRuleTask'
+    );
+    refreshLinksRef.current = () => { refreshProcessLinks(); refreshDecisionLinks(); };
 
     if (zoomHandleRef) {
       const canvas = viewer.get('canvas') as { zoom: (v?: number | string) => number };
