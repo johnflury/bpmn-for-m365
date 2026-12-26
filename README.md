@@ -12,6 +12,13 @@ Select a `.bpmn` file in a library and click **Show BPMN diagram**. The diagram 
 - **Safety**: ETag conflict detection on save (offers *Save as copy* or *Reload*) and a confirmation before discarding unsaved changes.
 - **Theme aware**: follows the SharePoint site theme.
 
+### How to open a file
+
+Clicking a `.bpmn` or `.dmn` file in SharePoint shows "Can't preview this file", because SharePoint has no built-in preview for these types. Instead:
+
+1. Select the file in the library or document set.
+2. Click **Show BPMN diagram** (or **Show DMN decision** for `.dmn`) in the command bar, or in the file's **…** menu.
+
 ### Live validation (BPMN editor)
 
 In edit mode the BPMN editor checks the diagram against the bpmnlint *recommended* rules using [bpmn-js-bpmnlint](https://github.com/bpmn-io/bpmn-js-bpmnlint) (MIT). The **Live validation** checkbox in the dialog header is on by default; unchecking it stops background linting completely (not only the indicators), which helps with very large diagrams. The setting is not persisted between sessions.
