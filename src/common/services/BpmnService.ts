@@ -60,6 +60,13 @@ export class BpmnService {
     return result.Row.map(r => ({ serverRelativeUrl: r.FileRef, name: r.FileLeafRef }));
   }
 
+  // Lists the files directly inside a folder (no subfolders).
+  public async getFolderFiles(folderServerRelativeUrl: string): Promise<IBpmnFileInfo[]> {
+    const files: { Name: string; ServerRelativeUrl: string }[] = await this._sp.web
+      .getFolderByServerRelativePath(folderServerRelativeUrl).files.select('Name', 'ServerRelativeUrl')();
+    return files.map(f => ({ name: f.Name, serverRelativeUrl: f.ServerRelativeUrl }));
+  }
+
   public getFileText(serverRelativeUrl: string): Promise<string> {
     return this._sp.web.getFileByServerRelativePath(serverRelativeUrl).getText();
   }

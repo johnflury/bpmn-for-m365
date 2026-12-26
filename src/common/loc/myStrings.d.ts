@@ -23,6 +23,8 @@ declare interface IBpmnCommonStrings {
   DiscardMessage: string;
   DiscardButton: string;
   LiveValidation: string;
+  BackButton: string;
+  OpenCalledProcess: string;
   KeepEditingButton: string;
 }
 

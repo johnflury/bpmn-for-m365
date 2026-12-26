@@ -24,6 +24,8 @@ define([], function() {
     "DiscardMessage": "Ihre Änderungen an diesem Diagramm wurden nicht gespeichert und gehen verloren.",
     "DiscardButton": "Änderungen verwerfen",
     "LiveValidation": "Live-Validierung",
+    "BackButton": "Zurück",
+    "OpenCalledProcess": "{0} öffnen",
     "KeepEditingButton": "Weiter bearbeiten"
   }
 });

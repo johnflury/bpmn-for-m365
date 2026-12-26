@@ -25,6 +25,7 @@ import type { IBpmnModelerProps } from './IBpmnModelerProps';
 import { BpmnConflictError } from '../services/BpmnService';
 import { bpmnlintConfig } from '../bpmnlint/lintConfig';
 import { fitViewport } from './fitViewport';
+import { installCallActivityLinks } from './callActivityLinks';
 
 interface ILinting {
   update: () => void;
@@ -55,9 +56,16 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElement<IBpmnModelerProps> {
-  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, liveValidation = true, onDirtyChange, saveHandleRef, zoomHandleRef } = props;
+  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, liveValidation = true, onDirtyChange, saveHandleRef, zoomHandleRef, linkResolver, onOpenLink } = props;
   const liveValidationRef: React.MutableRefObject<boolean> = React.useRef<boolean>(liveValidation);
   liveValidationRef.current = liveValidation;
+  const resolverRef = React.useRef(linkResolver);
+  resolverRef.current = linkResolver;
+  const openRef = React.useRef(onOpenLink);
+  openRef.current = onOpenLink;
+  const refreshLinksRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
+
+  React.useEffect(() => { refreshLinksRef.current?.(); }, [linkResolver]);
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const modelerRef: React.MutableRefObject<Modeler | undefined> = React.useRef<Modeler | undefined>();
@@ -143,6 +151,11 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
       applyLiveValidation(modeler, false);
     }
 
+    refreshLinksRef.current = installCallActivityLinks(
+      modeler as never, () => resolverRef.current, () => openRef.current,
+      name => strings.OpenCalledProcess.replace('{0}', name)
+    );
+
     if (zoomHandleRef) {
       const canvas = modeler.get('canvas') as { zoom: (v?: number | string) => number };
       zoomHandleRef.current = {
@@ -174,6 +187,7 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
     return () => {
       cancelled = true;
       modelerRef.current = undefined;
+      refreshLinksRef.current = undefined;
       modeler.destroy();
     };
   }, [workingXml, themeKey]);

@@ -24,6 +24,8 @@ define([], function() {
     "DiscardMessage": "Your changes to this diagram have not been saved and will be lost.",
     "DiscardButton": "Discard changes",
     "LiveValidation": "Live validation",
+    "BackButton": "Back",
+    "OpenCalledProcess": "Open {0}",
     "KeepEditingButton": "Keep editing"
   }
 });

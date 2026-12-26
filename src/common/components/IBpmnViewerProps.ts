@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { BpmnService } from '../services/BpmnService';
 
 export interface IZoomHandle {
@@ -19,4 +20,7 @@ export interface IBpmnViewerProps {
   textColor: string;
   // Lets the host (dialog header) drive zooming.
   zoomHandleRef?: React.MutableRefObject<IZoomHandle | undefined>;
+  // Resolves a call activity name to a .bpmn file; matching call activities get an open button.
+  linkResolver?: CalledFileResolver;
+  onOpenLink?: (file: ICalledFile) => void;
 }

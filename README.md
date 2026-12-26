@@ -16,6 +16,10 @@ Select a `.bpmn` file in a library and click **Show BPMN diagram**. The diagram 
 
 In edit mode the BPMN editor checks the diagram against the bpmnlint *recommended* rules using [bpmn-js-bpmnlint](https://github.com/bpmn-io/bpmn-js-bpmnlint) (MIT). The **Live validation** checkbox in the dialog header is on by default; unchecking it stops background linting completely (not only the indicators), which helps with very large diagrams. The setting is not persisted between sessions.
 
+### Call activity links
+
+A BPMN call activity whose name matches a `.bpmn` file in the same folder (case-insensitive, hyphens ignored, spaces equal underscores: "Antrag prüfen" matches `Antrag_prüfen.bpmn`) gets the same drill-down button as a sub-process. It opens that process in the dialog; a *Back* button returns to the previous one. Unsaved edits trigger the usual discard confirmation. No button is shown if no matching file exists.
+
 ### DMN support
 
 A second, independent ListView Command Set, **Show DMN decision**, does the same for `.dmn` files using [dmn-js](https://github.com/bpmn-io/dmn-js). It supports Decision Requirements Diagrams (DRD), decision tables, literal expressions and boxed expressions, switchable with the standard dmn-js navigation. Viewing, editing, *Save*, ETag conflict handling and *Save as copy* behave as for BPMN; the zoom buttons apply to the DRD view only. BPMN and DMN files remain separate documents and are not linked technically; the relation is by naming convention only. Both extensions ship in the same `.sppkg`. The dmn-js canvas always renders light, also in dark site themes.
