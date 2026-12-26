@@ -81,11 +81,12 @@ Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. Th
 
 Released under the [MIT License](LICENSE).
 
-This solution uses [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by Camunda Services GmbH / bpmn.io. Its license requires that the bpmn.io watermark shown in rendered diagrams is not removed, changed, or obscured. SharePoint Framework (`@microsoft/sp-*`) packages are covered by the [SPFx license](https://aka.ms/spfx/license).
+This solution uses [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by Camunda Services GmbH / bpmn.io. Its license requires that the bpmn.io watermark shown in rendered diagrams is not removed, changed, or obscured. The live validation uses [bpmn-js-bpmnlint](https://github.com/bpmn-io/bpmn-js-bpmnlint) and [bpmnlint](https://github.com/bpmn-io/bpmnlint) (both MIT, bpmn.io). SharePoint Framework (`@microsoft/sp-*`) packages are covered by the [SPFx license](https://aka.ms/spfx/license).
 
 ## References
 
 - [bpmn-js](https://github.com/bpmn-io/bpmn-js)
 - [dmn-js](https://github.com/bpmn-io/dmn-js)
+- [bpmn-js-bpmnlint](https://github.com/bpmn-io/bpmn-js-bpmnlint) / [bpmnlint](https://github.com/bpmn-io/bpmnlint)
 - [PnPjs](https://pnp.github.io/pnpjs/)
 - [Getting started with SharePoint Framework](https://learn.microsoft.com/sharepoint/dev/spfx/set-up-your-development-environment)
