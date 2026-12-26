@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogBody,
@@ -12,10 +13,12 @@ import {
   webDarkTheme,
   webLightTheme
 } from '@fluentui/react-components';
-import { DismissRegular, EditRegular, SaveRegular, SubtractRegular, AddRegular, ZoomFitRegular } from '@fluentui/react-icons';
+import { ArrowLeftRegular, DismissRegular, EditRegular, SaveRegular, SubtractRegular, AddRegular, ZoomFitRegular } from '@fluentui/react-icons';
 
 import * as strings from 'BpmnCommonStrings';
 import type { BpmnService } from '../services/BpmnService';
+import { normalizeProcessName } from './callActivityLinks';
+import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { IZoomHandle } from './IBpmnViewerProps';
 import BpmnViewer from './BpmnViewer';
 import BpmnModeler from './BpmnModeler';
@@ -34,13 +37,19 @@ export interface IBpmnDialogProps {
 const HISTORY_MARKER: string = 'bpmnDialog';
 
 export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<IBpmnDialogProps> {
-  const { service, fileUrl, fileName, mode: initialMode, isDarkTheme, backgroundColor, textColor, onClose } = props;
+  const { service, fileUrl: initialUrl, fileName: initialName, mode: initialMode, isDarkTheme, backgroundColor, textColor, onClose } = props;
   const theme = isDarkTheme ? webDarkTheme : webLightTheme;
 
+  const [current, setCurrent] = React.useState<ICalledFile>({ url: initialUrl, name: initialName });
+  const [history, setHistory] = React.useState<ICalledFile[]>([]);
+  const [linkResolver, setLinkResolver] = React.useState<CalledFileResolver | undefined>();
+  const pendingActionRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
+  const fileUrl: string = current.url;
   const [mode, setMode] = React.useState<'view' | 'edit'>(initialMode);
   const saveHandleRef: React.MutableRefObject<(() => Promise<boolean>) | undefined> = React.useRef();
   const zoomHandleRef: React.MutableRefObject<IZoomHandle | undefined> = React.useRef();
   const [saving, setSaving] = React.useState<boolean>(false);
+  const [liveValidation, setLiveValidation] = React.useState<boolean>(true);
   const [dirty, setDirty] = React.useState<boolean>(false);
   const [confirmOpen, setConfirmOpen] = React.useState<boolean>(false);
   const dirtyRef: React.MutableRefObject<boolean> = React.useRef<boolean>(false);
@@ -59,13 +68,63 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
     onClose();
   }, [onClose]);
 
-  const requestClose: () => void = React.useCallback(() => {
+  // Runs the action right away, or after the user confirmed discarding unsaved changes.
+  const runUnlessDirty: (action: () => void) => void = React.useCallback((action: () => void) => {
     if (dirtyRef.current) {
+      pendingActionRef.current = action;
       setConfirmOpen(true);
     } else {
-      close(false);
+      action();
     }
-  }, [close]);
+  }, []);
+
+  const switchFile: (file: ICalledFile) => void = (file: ICalledFile) => {
+    setCurrent(file);
+    setMode('view');
+    setDirty(false);
+    dirtyRef.current = false;
+  };
+
+  const openCalledFile: (file: ICalledFile) => void = (file: ICalledFile) => {
+    runUnlessDirty(() => {
+      setHistory(h => [...h, current]);
+      switchFile(file);
+    });
+  };
+
+  const goBack: () => void = () => {
+    const previous: ICalledFile | undefined = history[history.length - 1];
+    if (previous) {
+      runUnlessDirty(() => {
+        setHistory(h => h.slice(0, -1));
+        switchFile(previous);
+      });
+    }
+  };
+
+  // Offer an open button on call activities whose name matches a .bpmn file in the same folder.
+  React.useEffect(() => {
+    let cancelled: boolean = false;
+    setLinkResolver(undefined);
+    const folder: string = fileUrl.substring(0, fileUrl.lastIndexOf('/'));
+    service.getFolderFiles(folder)
+      .then(files => {
+        if (cancelled) {
+          return;
+        }
+        const byName: Map<string, ICalledFile> = new Map();
+        files
+          .filter(f => /\.bpmn$/i.test(f.name) && f.serverRelativeUrl !== fileUrl)
+          .forEach(f => byName.set(normalizeProcessName(f.name.replace(/\.bpmn$/i, '')), { url: f.serverRelativeUrl, name: f.name }));
+        setLinkResolver(() => (activityName: string) => byName.get(normalizeProcessName(activityName)));
+      })
+      .catch(() => { /* links are optional */ });
+    return () => { cancelled = true; };
+  }, [service, fileUrl]);
+
+  const requestClose: () => void = React.useCallback(() => {
+    runUnlessDirty(() => close(false));
+  }, [close, runUnlessDirty]);
 
   // Browser Back must not leave a dialog with unsaved edits lingering over another view.
   React.useEffect(() => {
@@ -76,6 +135,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
       }
       if (dirtyRef.current) {
         window.history.pushState({ [HISTORY_MARKER]: true }, '');
+        pendingActionRef.current = () => close(false);
         setConfirmOpen(true);
       } else {
         close(true);
@@ -85,7 +145,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
     return () => window.removeEventListener('popstate', onPopState);
   }, [close]);
 
-  const title: string = fileName;
+  const title: string = current.name;
 
   return (
     // SharePoint runs its own Fluent provider; a unique prefix avoids colliding style-tag ids.
@@ -106,6 +166,12 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
           <DialogBody style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                {history.length > 0 && (
+                  <Button size="small" appearance="subtle" icon={<ArrowLeftRegular />}
+                    title={history[history.length - 1].name} onClick={goBack}>
+                    {strings.BackButton}
+                  </Button>
+                )}
                 <DialogTitle as="h2" style={{ margin: 0 }}>{title}</DialogTitle>
                 {mode === 'edit' && (
                   <Button
@@ -142,13 +208,21 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                 <Button appearance="subtle" aria-label={strings.ZoomInButton} title={strings.ZoomInButton}
                   icon={<AddRegular />} onClick={() => zoomHandleRef.current?.zoomIn()} />
               </div>
-              <Button
-                style={{ justifySelf: 'end' }}
-                appearance="subtle"
-                aria-label={strings.CloseButton}
-                icon={<DismissRegular />}
-                onClick={requestClose}
-              />
+              <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 4 }}>
+                {mode === 'edit' && (
+                  <Checkbox
+                    label={strings.LiveValidation}
+                    checked={liveValidation}
+                    onChange={(_, data) => setLiveValidation(!!data.checked)}
+                  />
+                )}
+                <Button
+                  appearance="subtle"
+                  aria-label={strings.CloseButton}
+                  icon={<DismissRegular />}
+                  onClick={requestClose}
+                />
+              </div>
             </div>
             <DialogContent style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               {mode === 'edit' ? (
@@ -159,6 +233,9 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   backgroundColor={backgroundColor}
                   textColor={textColor}
                   fill
+                  liveValidation={liveValidation}
+                  linkResolver={linkResolver}
+                  onOpenLink={openCalledFile}
                   onDirtyChange={setDirty}
                   saveHandleRef={saveHandleRef}
                   zoomHandleRef={zoomHandleRef}
@@ -173,13 +250,15 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   backgroundColor={backgroundColor}
                   textColor={textColor}
                   zoomHandleRef={zoomHandleRef}
+                  linkResolver={linkResolver}
+                  onOpenLink={openCalledFile}
                 />
               )}
             </DialogContent>
             <Dialog
               open={confirmOpen}
               modalType="alert"
-              onOpenChange={(_, data) => setConfirmOpen(data.open)}
+              onOpenChange={(_, data) => { setConfirmOpen(data.open); if (!data.open) { pendingActionRef.current = undefined; } }}
             >
               <DialogSurface>
                 <DialogBody>
@@ -191,8 +270,10 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                     </Button>
                     <Button
                       onClick={() => {
+                        const action: (() => void) | undefined = pendingActionRef.current;
+                        pendingActionRef.current = undefined;
                         setConfirmOpen(false);
-                        close(false);
+                        action?.();
                       }}
                     >
                       {strings.DiscardButton}

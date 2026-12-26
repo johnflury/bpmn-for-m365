@@ -12,6 +12,25 @@ Select a `.bpmn` file in a library and click **Show BPMN diagram**. The diagram 
 - **Safety**: ETag conflict detection on save (offers *Save as copy* or *Reload*) and a confirmation before discarding unsaved changes.
 - **Theme aware**: follows the SharePoint site theme.
 
+### How to open a file
+
+Clicking a `.bpmn` or `.dmn` file in SharePoint shows "Can't preview this file", because SharePoint has no built-in preview for these types. Instead:
+
+1. Select the file in the library or document set.
+2. Click **Show BPMN diagram** (or **Show DMN decision** for `.dmn`) in the command bar, or in the file's **…** menu.
+
+### Live validation (BPMN editor)
+
+In edit mode the BPMN editor checks the diagram against the bpmnlint *recommended* rules using [bpmn-js-bpmnlint](https://github.com/bpmn-io/bpmn-js-bpmnlint) (MIT). The **Live validation** checkbox in the dialog header is on by default; unchecking it stops background linting completely (not only the indicators), which helps with very large diagrams. The setting is not persisted between sessions.
+
+### Call activity links
+
+A BPMN call activity whose name matches a `.bpmn` file in the same folder (case-insensitive, hyphens ignored, spaces equal underscores: "Antrag prüfen" matches `Antrag_prüfen.bpmn`) gets the same drill-down button as a sub-process. It opens that process in the dialog; a *Back* button returns to the previous one. Unsaved edits trigger the usual discard confirmation. No button is shown if no matching file exists.
+
+### DMN support
+
+A second, independent ListView Command Set, **Show DMN decision**, does the same for `.dmn` files using [dmn-js](https://github.com/bpmn-io/dmn-js). It supports Decision Requirements Diagrams (DRD), decision tables, literal expressions and boxed expressions, switchable with the standard dmn-js navigation. Viewing, editing, *Save*, ETag conflict handling and *Save as copy* behave as for BPMN; the zoom buttons apply to the DRD view only. BPMN and DMN files remain separate documents and are not linked technically; the relation is by naming convention only. Both extensions ship in the same `.sppkg`. The dmn-js canvas always renders light, also in dark site themes.
+
 Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. The dialog code is lazy-loaded, so it does not affect library page load.
 
 ## Used SharePoint Framework Version
@@ -35,8 +54,10 @@ Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. Th
 
 | Area | Path |
 | ---- | ---- |
-| Command set | `src/extensions/bpmnViewer/` |
-| Dialog, viewer, modeler | `src/common/components/` |
+| BPMN command set | `src/extensions/bpmnViewer/` |
+| DMN command set | `src/extensions/dmnViewer/` |
+| BPMN dialog, viewer, modeler | `src/common/components/Bpmn*.tsx` |
+| DMN dialog and viewer/editor | `src/common/components/Dmn*.tsx` |
 | PnPjs file access | `src/common/services/BpmnService.ts` |
 
 ## Minimal Path to Awesome
@@ -56,12 +77,12 @@ Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. Th
    ?loadSPFX=true&debugManifestsFile=https://localhost:4321/temp/build/manifests.js&customActions={"658fdb91-24e1-4003-b1fa-6b8e52159c94":{"location":"ClientSideExtension.ListViewCommandSet","properties":{}}}
    ```
 
-3. Select a `.bpmn` file and use **Show BPMN diagram** in the command bar.
+3. Select a `.bpmn` file and use **Show BPMN diagram** in the command bar. For DMN, add the custom action `59f31fcb-c167-4cee-900c-5e50208aafc8` to `customActions` and use **Show DMN decision** on a `.dmn` file.
 
 ## Notes
 
 - Uses Fluent's `IdPrefixProvider` to avoid ID collisions with SharePoint's own Fluent provider.
-- bpmn-js CSS is bundled; the icon font is inlined in `bpmn-font.css`.
+- bpmn-js CSS is bundled; the icon fonts are inlined in `bpmn-font.css` and `dmn-font.css`.
 
 ## Disclaimer
 
@@ -71,10 +92,12 @@ Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. Th
 
 Released under the [MIT License](LICENSE).
 
-This solution uses [bpmn-js](https://github.com/bpmn-io/bpmn-js) by Camunda Services GmbH / bpmn.io. Its license requires that the bpmn.io watermark shown in rendered diagrams is not removed, changed, or obscured. SharePoint Framework (`@microsoft/sp-*`) packages are covered by the [SPFx license](https://aka.ms/spfx/license).
+This solution uses [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by Camunda Services GmbH / bpmn.io. Its license requires that the bpmn.io watermark shown in rendered diagrams is not removed, changed, or obscured. The live validation uses [bpmn-js-bpmnlint](https://github.com/bpmn-io/bpmn-js-bpmnlint) and [bpmnlint](https://github.com/bpmn-io/bpmnlint) (both MIT, bpmn.io). SharePoint Framework (`@microsoft/sp-*`) packages are covered by the [SPFx license](https://aka.ms/spfx/license).
 
 ## References
 
 - [bpmn-js](https://github.com/bpmn-io/bpmn-js)
+- [dmn-js](https://github.com/bpmn-io/dmn-js)
+- [bpmn-js-bpmnlint](https://github.com/bpmn-io/bpmn-js-bpmnlint) / [bpmnlint](https://github.com/bpmn-io/bpmnlint)
 - [PnPjs](https://pnp.github.io/pnpjs/)
 - [Getting started with SharePoint Framework](https://learn.microsoft.com/sharepoint/dev/spfx/set-up-your-development-environment)

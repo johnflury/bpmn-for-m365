@@ -1,0 +1,19 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/command-set-extension-manifest.schema.json",
+  "id": "59f31fcb-c167-4cee-900c-5e50208aafc8",
+  "alias": "DmnViewerCommandSet",
+  "componentType": "Extension",
+  "extensionType": "ListViewCommandSet",
+  "version": "*",
+  "manifestVersion": 2,
+  "requiresCustomScript": false,
+  "items": {
+    "OPEN_DMN_VIEWER": {
+      "title": {
+        "default": "Show DMN decision"
+      },
+      "iconImageUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIj48cGF0aCBkPSJNMyA0LjVDMyAzLjY3IDMuNjcgMyA0LjUgM2gxMWMuODMgMCAxLjUuNjcgMS41IDEuNXYxMWMwIC44My0uNjcgMS41LTEuNSAxLjVoLTExQTEuNSAxLjUgMCAwIDEgMyAxNS41ek00IDd2M2g0Vjd6bTUgMHYzaDdWN3ptLTUgNHY0LjVjMCAuMjguMjIuNS41LjVIOHYtNXptNSAwdjVoNi41Yy4yOCAwIC41LS4yMi41LS41VjExek00LjUgNGEuNS41IDAgMCAwLS41LjVWNmgxMlY0LjVhLjUuNSAwIDAgMC0uNS0uNXoiIGZpbGw9IiMzMjMxMzAiLz48L3N2Zz4=",
+      "type": "command"
+    }
+  }
+}

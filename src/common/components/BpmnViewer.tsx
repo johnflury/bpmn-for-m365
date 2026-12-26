@@ -15,6 +15,8 @@ import 'bpmn-js/dist/assets/bpmn-js.css';
 import * as strings from 'BpmnCommonStrings';
 import styles from './BpmnViewer.module.scss';
 import type { IBpmnViewerProps } from './IBpmnViewerProps';
+import { fitViewport } from './fitViewport';
+import { installCallActivityLinks } from './callActivityLinks';
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -22,12 +24,19 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<IBpmnViewerProps> {
-  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef } = props;
+  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef, linkResolver, onOpenLink } = props;
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const [xml, setXml] = React.useState<string | undefined>();
   const [loading, setLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | undefined>();
+  const resolverRef = React.useRef(linkResolver);
+  resolverRef.current = linkResolver;
+  const openRef = React.useRef(onOpenLink);
+  openRef.current = onOpenLink;
+  const refreshLinksRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
+
+  React.useEffect(() => { refreshLinksRef.current?.(); }, [linkResolver]);
 
   // Load the file content whenever the selected file changes.
   React.useEffect(() => {
@@ -73,18 +82,22 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
       }
     });
 
+    refreshLinksRef.current = installCallActivityLinks(
+      viewer as never, () => resolverRef.current, () => openRef.current,
+      name => strings.OpenCalledProcess.replace('{0}', name)
+    );
 
     if (zoomHandleRef) {
       const canvas = viewer.get('canvas') as { zoom: (v?: number | string) => number };
       zoomHandleRef.current = {
         zoomIn: () => canvas.zoom(canvas.zoom() * 1.25),
         zoomOut: () => canvas.zoom(canvas.zoom() / 1.25),
-        fit: () => canvas.zoom('fit-viewport')
+        fit: () => fitViewport(canvas as never)
       };
     }
     const fit: () => void = () => {
       try {
-        (viewer.get('canvas') as { zoom: (v: string) => void }).zoom('fit-viewport');
+        fitViewport(viewer.get('canvas') as never);
       } catch {
         // viewport not ready or nothing imported yet
       }
@@ -109,6 +122,7 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
     return () => {
       cancelled = true;
       observer.disconnect();
+      refreshLinksRef.current = undefined;
       viewer.destroy();
     };
   }, [xml, backgroundColor, textColor]);
@@ -148,8 +162,7 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
           style={{
             display: showCanvas ? 'block' : 'none',
             height: fill ? undefined : fullPage ? 'calc(100vh - 160px)' : undefined,
-            background: backgroundColor,
-            borderColor: textColor
+            background: backgroundColor
           }}
         />
       </section>

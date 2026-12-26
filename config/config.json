@@ -9,11 +9,20 @@
           "manifest": "./src/extensions/bpmnViewer/BpmnViewerCommandSet.manifest.json"
         }
       ]
+    },
+    "dmn-viewer-command-set": {
+      "components": [
+        {
+          "entrypoint": "./lib/extensions/dmnViewer/DmnViewerCommandSet.js",
+          "manifest": "./src/extensions/dmnViewer/DmnViewerCommandSet.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
   "localizedResources": {
     "BpmnCommonStrings": "lib/common/loc/{locale}.js",
-    "BpmnViewerCommandSetStrings": "lib/extensions/bpmnViewer/loc/{locale}.js"
+    "BpmnViewerCommandSetStrings": "lib/extensions/bpmnViewer/loc/{locale}.js",
+    "DmnViewerCommandSetStrings": "lib/extensions/dmnViewer/loc/{locale}.js"
   }
 }

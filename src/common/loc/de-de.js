@@ -5,6 +5,7 @@ define([], function() {
     "ErrorTitle": "Das Diagramm kann nicht angezeigt werden",
     "LoadFileError": "Die Datei konnte nicht gelesen werden: {0}",
     "InvalidBpmnError": "Die Datei ist kein gültiges BPMN-2.0-Diagramm: {0}",
+    "InvalidDmnError": "Die Datei ist kein gültiges DMN-Diagramm: {0}",
     "SaveButton": "Speichern",
     "Saving": "Wird gespeichert...",
     "Saved": "Gespeichert",
@@ -22,6 +23,9 @@ define([], function() {
     "DiscardTitle": "Nicht gespeicherte Änderungen verwerfen?",
     "DiscardMessage": "Ihre Änderungen an diesem Diagramm wurden nicht gespeichert und gehen verloren.",
     "DiscardButton": "Änderungen verwerfen",
+    "LiveValidation": "Live-Validierung",
+    "BackButton": "Zurück",
+    "OpenCalledProcess": "{0} öffnen",
     "KeepEditingButton": "Weiter bearbeiten"
   }
 });

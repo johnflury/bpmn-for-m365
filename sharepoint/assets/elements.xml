@@ -7,4 +7,11 @@
     Location="ClientSideExtension.ListViewCommandSet"
     ClientSideComponentId="658fdb91-24e1-4003-b1fa-6b8e52159c94">
   </CustomAction>
+  <CustomAction
+    Title="DmnViewerCommandSet"
+    RegistrationId="101"
+    RegistrationType="List"
+    Location="ClientSideExtension.ListViewCommandSet"
+    ClientSideComponentId="59f31fcb-c167-4cee-900c-5e50208aafc8">
+  </CustomAction>
 </Elements>
