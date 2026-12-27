@@ -33,7 +33,7 @@ A BPMN business rule task whose name matches a `.dmn` file in the same folder (s
 
 ### DMN support
 
-A second, independent ListView Command Set, **Show DMN decision**, does the same for `.dmn` files using [dmn-js](https://github.com/bpmn-io/dmn-js). It supports Decision Requirements Diagrams (DRD), decision tables, literal expressions and boxed expressions, switchable with the standard dmn-js navigation. Viewing, editing, *Save*, ETag conflict handling and *Save as copy* behave as for BPMN; the zoom buttons apply to the DRD view only. BPMN and DMN files remain separate documents and are not linked technically; the relation is by naming convention only. Both extensions ship in the same `.sppkg`. The dmn-js canvas always renders light, also in dark site themes.
+The same ListView Command Set also provides **Show DMN decision**, shown for `.dmn` files, which does the same for decisions using [dmn-js](https://github.com/bpmn-io/dmn-js). It supports Decision Requirements Diagrams (DRD), decision tables, literal expressions and boxed expressions, switchable with the standard dmn-js navigation. Viewing, editing, *Save*, ETag conflict handling and *Save as copy* behave as for BPMN; the zoom buttons apply to the DRD view only. BPMN and DMN files remain separate documents; a business rule task links to a decision by name only (see above). Both commands belong to one extension and one dialog. The dmn-js canvas always renders light, also in dark site themes.
 
 Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. The dialog code is lazy-loaded, so it does not affect library page load.
 
@@ -59,9 +59,8 @@ Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. Th
 | Area | Path |
 | ---- | ---- |
 | BPMN command set | `src/extensions/bpmnViewer/` |
-| DMN command set | `src/extensions/dmnViewer/` |
 | BPMN dialog, viewer, modeler | `src/common/components/Bpmn*.tsx` |
-| DMN dialog and viewer/editor | `src/common/components/Dmn*.tsx` |
+| DMN viewer/editor | `src/common/components/DmnDiagram.tsx` |
 | PnPjs file access | `src/common/services/BpmnService.ts` |
 
 ## Minimal Path to Awesome
@@ -81,7 +80,7 @@ Technologies: SPFx 1.24.1 (Heft), React 18.3.1, Fluent UI v9, PnPjs, bpmn-js. Th
    ?loadSPFX=true&debugManifestsFile=https://localhost:4321/temp/build/manifests.js&customActions={"658fdb91-24e1-4003-b1fa-6b8e52159c94":{"location":"ClientSideExtension.ListViewCommandSet","properties":{}}}
    ```
 
-3. Select a `.bpmn` file and use **Show BPMN diagram** in the command bar. For DMN, add the custom action `59f31fcb-c167-4cee-900c-5e50208aafc8` to `customActions` and use **Show DMN decision** on a `.dmn` file.
+3. Select a `.bpmn` file and use **Show BPMN diagram** in the command bar. Use **Show DMN decision** on a `.dmn` file.
 
 ## Notes
 

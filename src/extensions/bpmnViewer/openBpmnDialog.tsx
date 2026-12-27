@@ -15,7 +15,7 @@ export interface IOpenBpmnDialogOptions {
 let dialogOpen: boolean = false;
 type EventObserver = Parameters<ThemeProvider['themeChangedEvent']['add']>[0];
 
-// Imported lazily by the command set so React, Fluent and bpmn-js load only on first use.
+// Imported lazily by the command set so React, Fluent and bpmn-js/dmn-js load only on first use.
 export function openBpmnDialog(
   observer: EventObserver,
   context: ListViewCommandSetContext,
