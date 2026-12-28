@@ -14,15 +14,17 @@ import {
   webDarkTheme,
   webLightTheme
 } from '@fluentui/react-components';
-import { ArrowLeftRegular, DismissRegular, EditRegular, SaveRegular, SubtractRegular, AddRegular, ZoomFitRegular } from '@fluentui/react-icons';
+import { ArrowLeftRegular, CommentRegular, DismissRegular, EditRegular, SaveRegular, SubtractRegular, AddRegular, ZoomFitRegular } from '@fluentui/react-icons';
 
 import * as strings from 'BpmnCommonStrings';
-import type { BpmnService } from '../services/BpmnService';
+import type { BpmnService, IElementComment } from '../services/BpmnService';
 import { normalizeProcessName } from './callActivityLinks';
 import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { IZoomHandle } from './IBpmnViewerProps';
 import BpmnViewer from './BpmnViewer';
 import BpmnModeler from './BpmnModeler';
+import CommentsPanel from './CommentsPanel';
+import type { ElementLabelResolver, IElementSelection } from './elementComments';
 
 // Loaded on demand so dmn-js is only fetched when a decision is opened from a diagram.
 const DmnDiagram = React.lazy(() => import(/* webpackChunkName: 'dmn-diagram' */ './DmnDiagram'));
@@ -62,6 +64,78 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
   const dirtyRef: React.MutableRefObject<boolean> = React.useRef<boolean>(false);
   dirtyRef.current = dirty;
   const closedRef: React.MutableRefObject<boolean> = React.useRef<boolean>(false);
+  const [comments, setComments] = React.useState<IElementComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = React.useState<boolean>(false);
+  const [commentsError, setCommentsError] = React.useState<string | undefined>();
+  const [commentsOpen, setCommentsOpen] = React.useState<boolean>(false);
+  const [selection, setSelection] = React.useState<IElementSelection | undefined>();
+  const labelResolverRef: React.MutableRefObject<ElementLabelResolver | undefined> = React.useRef();
+  const commentsRef: React.MutableRefObject<IElementComment[]> = React.useRef<IElementComment[]>([]);
+  commentsRef.current = comments;
+
+  const commentCounts: Map<string, number> = React.useMemo(() => {
+    const counts: Map<string, number> = new Map();
+    comments.forEach(c => counts.set(c.elementId, (counts.get(c.elementId) ?? 0) + 1));
+    return counts;
+  }, [comments]);
+
+  const commentErrorText: (e: unknown) => string = e =>
+    strings.CommentsError.replace('{0}', (e as { message?: string })?.message ?? String(e));
+
+  const loadComments: () => Promise<void> = React.useCallback(async () => {
+    try {
+      setComments(await service.getElementComments(fileUrl));
+      setCommentsError(undefined);
+    } catch (e) {
+      setCommentsError(commentErrorText(e));
+    }
+  }, [service, fileUrl]);
+
+  // Comments belong to the file, so they are reloaded (and the selection cleared) when another file opens.
+  React.useEffect(() => {
+    let cancelled: boolean = false;
+    setComments([]);
+    setSelection(undefined);
+    setCommentsLoading(true);
+    loadComments()
+      .catch(() => { /* reported through commentsError */ })
+      .finally(() => { if (!cancelled) { setCommentsLoading(false); } });
+    return () => { cancelled = true; };
+  }, [loadComments]);
+
+  const selectElement: (s: IElementSelection | undefined) => void = React.useCallback((s: IElementSelection | undefined) => {
+    setSelection(s);
+    if (s && commentsRef.current.some(c => c.elementId === s.id)) {
+      setCommentsOpen(true);
+    }
+  }, []);
+
+  const addComment: (elementId: string, text: string) => Promise<void> = async (elementId, text) => {
+    try {
+      await service.addElementComment(fileUrl, elementId, text);
+      await loadComments();
+    } catch (e) {
+      setCommentsError(commentErrorText(e));
+      throw e;
+    }
+  };
+
+  const deleteComment: (id: string) => Promise<void> = async id => {
+    try {
+      await service.deleteElementComment(fileUrl, id);
+      await loadComments();
+    } catch (e) {
+      setCommentsError(commentErrorText(e));
+      throw e;
+    }
+  };
+
+  const commentProps = {
+    commentCounts,
+    badgeTitle: (n: number) => strings.CommentBadgeTitle.replace('{0}', String(n)),
+    onSelectElement: selectElement,
+    labelResolverRef
+  };
 
   const close: (poppedAlready: boolean) => void = React.useCallback((poppedAlready: boolean) => {
     if (closedRef.current) {
@@ -225,6 +299,10 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   icon={<AddRegular />} onClick={() => zoomHandleRef.current?.zoomIn()} />
               </div>
               <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Button size="small" appearance={commentsOpen ? 'primary' : 'subtle'} icon={<CommentRegular />}
+                  onClick={() => setCommentsOpen(o => !o)}>
+                  {comments.length > 0 ? `${strings.CommentsButton} (${comments.length})` : strings.CommentsButton}
+                </Button>
                 {mode === 'edit' && !isDmn && (
                   <Checkbox
                     label={strings.LiveValidation}
@@ -240,7 +318,8 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                 />
               </div>
             </div>
-            <DialogContent style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <DialogContent style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'row' }}>
+              <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
               {isDmn ? (
                 <React.Suspense fallback={<Spinner />}>
                   <DmnDiagram
@@ -254,6 +333,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                     onZoomSupportedChange={setZoomSupported}
                     saveHandleRef={saveHandleRef}
                     zoomHandleRef={zoomHandleRef}
+                    {...commentProps}
                   />
                 </React.Suspense>
               ) : mode === 'edit' ? (
@@ -271,6 +351,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   onDirtyChange={setDirty}
                   saveHandleRef={saveHandleRef}
                   zoomHandleRef={zoomHandleRef}
+                  {...commentProps}
                 />
               ) : (
                 <BpmnViewer
@@ -285,6 +366,21 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   linkResolver={linkResolver}
                   decisionResolver={decisionResolver}
                   onOpenLink={openCalledFile}
+                  {...commentProps}
+                />
+              )}
+              </div>
+              {commentsOpen && (
+                <CommentsPanel
+                  comments={comments}
+                  loading={commentsLoading}
+                  error={commentsError}
+                  selection={selection}
+                  getLabel={labelResolverRef.current}
+                  onAdd={addComment}
+                  onDelete={deleteComment}
+                  onShowAll={() => setSelection(undefined)}
+                  onClose={() => setCommentsOpen(false)}
                 />
               )}
             </DialogContent>

@@ -15,7 +15,7 @@ declare module 'dmn-js/lib/Modeler' {
     public saveXML(options?: { format?: boolean }): Promise<{ xml?: string }>;
     public getActiveView(): IDmnView | undefined;
     public getActiveViewer(): IDmnViewer | undefined;
-    public on(event: string, callback: (event: { viewer?: IDmnViewer }) => void): void;
+    public on(event: string, callback: (event: { viewer?: IDmnViewer; type?: string }) => void): void;
     public destroy(): void;
   }
 }

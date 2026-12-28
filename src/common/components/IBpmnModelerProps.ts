@@ -1,9 +1,10 @@
 import type * as React from 'react';
+import type { IElementCommentsProps } from './elementComments';
 import type { IZoomHandle } from './IBpmnViewerProps';
 import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { BpmnService } from '../services/BpmnService';
 
-export interface IBpmnModelerProps {
+export interface IBpmnModelerProps extends IElementCommentsProps {
   service: BpmnService;
   fileUrl: string;
   isDarkTheme: boolean;

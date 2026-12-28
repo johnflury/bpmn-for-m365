@@ -26,6 +26,18 @@ declare interface IBpmnCommonStrings {
   BackButton: string;
   OpenCalledProcess: string;
   KeepEditingButton: string;
+  CommentsButton: string;
+  CommentsTitle: string;
+  CommentsAll: string;
+  CommentsHint: string;
+  NoComments: string;
+  AddCommentPlaceholder: string;
+  AddCommentButton: string;
+  DeleteCommentButton: string;
+  ShowAllCommentsButton: string;
+  RemovedElement: string;
+  CommentBadgeTitle: string;
+  CommentsError: string;
 }
 
 declare module 'BpmnCommonStrings' {

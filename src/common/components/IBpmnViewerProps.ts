@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import type { IElementCommentsProps } from './elementComments';
 import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { BpmnService } from '../services/BpmnService';
 
@@ -8,7 +9,7 @@ export interface IZoomHandle {
   fit: () => void;
 }
 
-export interface IBpmnViewerProps {
+export interface IBpmnViewerProps extends IElementCommentsProps {
   service: BpmnService;
   fileUrl: string;
   // True when the file comes from the ?file= URL parameter (full-page viewer).

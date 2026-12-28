@@ -1,8 +1,9 @@
 import type * as React from 'react';
+import type { IElementCommentsProps } from './elementComments';
 import type { BpmnService } from '../services/BpmnService';
 import type { IZoomHandle } from './IBpmnViewerProps';
 
-export interface IDmnDiagramProps {
+export interface IDmnDiagramProps extends IElementCommentsProps {
   service: BpmnService;
   fileUrl: string;
   // true: dmn-js Modeler (edit); false: read-only NavigatedViewer.

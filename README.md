@@ -31,6 +31,10 @@ A BPMN call activity whose name matches a `.bpmn` file in the same folder (case-
 
 A BPMN business rule task whose name matches a `.dmn` file in the same folder (same matching rules as call activities) gets the same drill-down button. It opens the decision (DRD, decision table, ...) in the same dialog; *Back* returns to the process, and unsaved edits trigger the usual discard confirmation. No button is shown if no matching `.dmn` file exists. dmn-js is only loaded when such a link is opened.
 
+### Element comments
+
+Click an element (task, event, gateway, flow, DMN decision, input data) and use **Comments** in the dialog header to leave a note on that element, in view and edit mode. Elements with comments show a small badge with the count. Comments are stored as SharePoint's own file comments with a tag such as `[#Activity_0abc123] text`, so they appear in SharePoint's comment pane too, keep their author and date, and need no extra list, permission or hosting. They are not part of the diagram file and are not copied to new versions. Anyone who may comment on the file can add comments; deleting follows SharePoint's own rules.
+
 ### DMN support
 
 The same ListView Command Set also provides **Show DMN decision**, shown for `.dmn` files, which does the same for decisions using [dmn-js](https://github.com/bpmn-io/dmn-js). It supports Decision Requirements Diagrams (DRD), decision tables, literal expressions and boxed expressions, switchable with the standard dmn-js navigation. Viewing, editing, *Save*, ETag conflict handling and *Save as copy* behave as for BPMN; the zoom buttons apply to the DRD view only. BPMN and DMN files remain separate documents; a business rule task links to a decision by name only (see above). Both commands belong to one extension and one dialog. The dmn-js canvas always renders light, also in dark site themes.

@@ -3,6 +3,8 @@ import '@pnp/sp/webs';
 import '@pnp/sp/lists';
 import '@pnp/sp/files';
 import '@pnp/sp/folders';
+import '@pnp/sp/items';
+import '@pnp/sp/comments';
 import type { BaseComponentContext } from '@microsoft/sp-component-base';
 
 export interface ILibraryInfo {
@@ -27,6 +29,18 @@ export interface IBpmnFileInfo {
   serverRelativeUrl: string;
   name: string;
 }
+
+export interface IElementComment {
+  id: string;
+  elementId: string;
+  text: string;
+  authorName: string;
+  createdDate: string;
+}
+
+// Element comments are stored as SharePoint's native file comments, tagged "[#<elementId>] text".
+const COMMENT_TAG: RegExp = /^\[#([^\]\s]+)\]\s*([\s\S]*)$/;
+const MAX_COMMENTS: number = 500;
 
 const DOCUMENT_LIBRARY_TEMPLATE: number = 101;
 const MAX_FILES: number = 500;
@@ -104,6 +118,30 @@ export class BpmnService {
     const copyName: string = `${name} (copy ${stamp}).${ext}`;
     await this._sp.web.getFolderByServerRelativePath(folder).files.addUsingPath(copyName, content, { Overwrite: false });
     return copyName;
+  }
+
+  public async getElementComments(serverRelativeUrl: string): Promise<IElementComment[]> {
+    const item = await this._sp.web.getFileByServerRelativePath(serverRelativeUrl).getItem();
+    const all: { id: string; text: string; createdDate: string; author: { name: string } }[] =
+      await item.comments.top(MAX_COMMENTS)();
+    const result: IElementComment[] = [];
+    all.forEach(c => {
+      const m: RegExpExecArray | null = COMMENT_TAG.exec(c.text ?? '');
+      if (m) {
+        result.push({ id: String(c.id), elementId: m[1], text: m[2], authorName: c.author?.name ?? '', createdDate: c.createdDate });
+      }
+    });
+    return result.sort((a, b) => a.createdDate.localeCompare(b.createdDate));
+  }
+
+  public async addElementComment(serverRelativeUrl: string, elementId: string, text: string): Promise<void> {
+    const item = await this._sp.web.getFileByServerRelativePath(serverRelativeUrl).getItem();
+    await item.comments.add({ text: `[#${elementId}] ${text}` });
+  }
+
+  public async deleteElementComment(serverRelativeUrl: string, commentId: string): Promise<void> {
+    const item = await this._sp.web.getFileByServerRelativePath(serverRelativeUrl).getItem();
+    await item.comments.getById(commentId).delete();
   }
 
   private async _getEtag(serverRelativeUrl: string): Promise<string> {
