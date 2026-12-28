@@ -17,6 +17,7 @@ import styles from './BpmnViewer.module.scss';
 import type { IBpmnViewerProps } from './IBpmnViewerProps';
 import { fitViewport } from './fitViewport';
 import { installCallActivityLinks } from './callActivityLinks';
+import { installElementComments } from './elementComments';
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -24,7 +25,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<IBpmnViewerProps> {
-  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef, linkResolver, decisionResolver, onOpenLink } = props;
+  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef, linkResolver, decisionResolver, onOpenLink, commentCounts, badgeTitle, onSelectElement, labelResolverRef } = props;
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const [xml, setXml] = React.useState<string | undefined>();
@@ -37,6 +38,15 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
   const openRef = React.useRef(onOpenLink);
   openRef.current = onOpenLink;
   const refreshLinksRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
+  const commentCountsRef = React.useRef(commentCounts);
+  commentCountsRef.current = commentCounts;
+  const selectRef = React.useRef(onSelectElement);
+  selectRef.current = onSelectElement;
+  const badgeTitleRef = React.useRef(badgeTitle);
+  badgeTitleRef.current = badgeTitle;
+  const refreshCommentsRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
+
+  React.useEffect(() => { refreshCommentsRef.current?.(); }, [commentCounts]);
 
   React.useEffect(() => { refreshLinksRef.current?.(); }, [linkResolver, decisionResolver]);
 
@@ -94,6 +104,15 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
     );
     refreshLinksRef.current = () => { refreshProcessLinks(); refreshDecisionLinks(); };
 
+    const comments = installElementComments(
+      viewer as never, () => commentCountsRef.current ?? new Map(), () => selectRef.current,
+      n => badgeTitleRef.current?.(n) ?? String(n)
+    );
+    refreshCommentsRef.current = comments.refresh;
+    if (labelResolverRef) {
+      labelResolverRef.current = comments.getLabel;
+    }
+
     if (zoomHandleRef) {
       const canvas = viewer.get('canvas') as { zoom: (v?: number | string) => number };
       zoomHandleRef.current = {
@@ -130,6 +149,7 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
       cancelled = true;
       observer.disconnect();
       refreshLinksRef.current = undefined;
+      refreshCommentsRef.current = undefined;
       viewer.destroy();
     };
   }, [xml, backgroundColor, textColor]);

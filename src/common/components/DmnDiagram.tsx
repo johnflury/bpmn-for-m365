@@ -24,6 +24,7 @@ import styles from './DmnDiagram.module.scss';
 import type { IDmnDiagramProps } from './IDmnDiagramProps';
 import { BpmnConflictError } from '../services/BpmnService';
 import { fitViewport } from './fitViewport';
+import { installElementComments } from './elementComments';
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -34,7 +35,7 @@ type ICanvas = { zoom: (v?: number | string) => number };
 
 // Shows a DMN file (DRD, decision tables, literal expressions) read-only or editable.
 export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<IDmnDiagramProps> {
-  const { service, fileUrl, editable, borderColor, onDirtyChange, onZoomSupportedChange, zoomHandleRef, saveHandleRef } = props;
+  const { service, fileUrl, editable, borderColor, onDirtyChange, onZoomSupportedChange, zoomHandleRef, saveHandleRef, commentCounts, badgeTitle, onSelectElement, labelResolverRef } = props;
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const dmnRef: React.MutableRefObject<DmnModeler | undefined> = React.useRef<DmnModeler | undefined>();
@@ -49,6 +50,15 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
   const etagRef: React.MutableRefObject<string | undefined> = React.useRef<string | undefined>();
   const dirtyRef: React.MutableRefObject<boolean> = React.useRef<boolean>(false);
   dirtyRef.current = dirty;
+  const commentCountsRef = React.useRef(commentCounts);
+  commentCountsRef.current = commentCounts;
+  const selectRef = React.useRef(onSelectElement);
+  selectRef.current = onSelectElement;
+  const badgeTitleRef = React.useRef(badgeTitle);
+  badgeTitleRef.current = badgeTitle;
+  const refreshCommentsRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
+
+  React.useEffect(() => { refreshCommentsRef.current?.(); }, [commentCounts]);
 
   React.useEffect(() => {
     if (onDirtyChange) {
@@ -120,8 +130,18 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
       };
     }
 
-    dmn.on('viewer.created', ({ viewer }) => {
+    dmn.on('viewer.created', ({ viewer, type }) => {
       viewer?.on('commandStack.changed', () => setDirty(true));
+      if (viewer && type === 'drd') {
+        const comments = installElementComments(
+          viewer, () => commentCountsRef.current ?? new Map(), () => selectRef.current,
+          n => badgeTitleRef.current?.(n) ?? String(n)
+        );
+        refreshCommentsRef.current = comments.refresh;
+        if (labelResolverRef) {
+          labelResolverRef.current = comments.getLabel;
+        }
+      }
     });
     dmn.on('views.changed', () => {
       onZoomSupportedChange?.(dmn.getActiveView()?.type === 'drd');
@@ -144,6 +164,7 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
     return () => {
       cancelled = true;
       dmnRef.current = undefined;
+      refreshCommentsRef.current = undefined;
       dmn.destroy();
     };
   }, [xml, editable]);

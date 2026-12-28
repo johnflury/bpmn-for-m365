@@ -26,6 +26,18 @@ define([], function() {
     "LiveValidation": "Live-Validierung",
     "BackButton": "Zurück",
     "OpenCalledProcess": "{0} öffnen",
-    "KeepEditingButton": "Weiter bearbeiten"
+    "KeepEditingButton": "Weiter bearbeiten",
+    "CommentsButton": "Kommentare",
+    "CommentsTitle": "Kommentare",
+    "CommentsAll": "Alle Kommentare",
+    "CommentsHint": "Klicken Sie auf ein Element im Diagramm, um es zu kommentieren.",
+    "NoComments": "Noch keine Kommentare.",
+    "AddCommentPlaceholder": "Kommentar schreiben ...",
+    "AddCommentButton": "Kommentar hinzufügen",
+    "DeleteCommentButton": "Kommentar löschen",
+    "ShowAllCommentsButton": "Alle Kommentare anzeigen",
+    "RemovedElement": "(entferntes Element)",
+    "CommentBadgeTitle": "{0} Kommentar(e)",
+    "CommentsError": "Die Kommentare konnten nicht geladen oder geändert werden: {0}"
   }
 });

@@ -26,6 +26,18 @@ define([], function() {
     "LiveValidation": "Live validation",
     "BackButton": "Back",
     "OpenCalledProcess": "Open {0}",
-    "KeepEditingButton": "Keep editing"
+    "KeepEditingButton": "Keep editing",
+    "CommentsButton": "Comments",
+    "CommentsTitle": "Comments",
+    "CommentsAll": "All comments",
+    "CommentsHint": "Click an element in the diagram to comment on it.",
+    "NoComments": "No comments yet.",
+    "AddCommentPlaceholder": "Write a comment...",
+    "AddCommentButton": "Add comment",
+    "DeleteCommentButton": "Delete comment",
+    "ShowAllCommentsButton": "Show all comments",
+    "RemovedElement": "(removed element)",
+    "CommentBadgeTitle": "{0} comment(s)",
+    "CommentsError": "The comments could not be loaded or changed: {0}"
   }
 });
