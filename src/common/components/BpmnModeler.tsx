@@ -26,7 +26,8 @@ import { BpmnConflictError } from '../services/BpmnService';
 import { bpmnlintConfig } from '../bpmnlint/lintConfig';
 import { fitViewport } from './fitViewport';
 import { installCallActivityLinks } from './callActivityLinks';
-import { installElementComments } from './elementComments';
+import { installElementDetails } from './elementDetails';
+import { LINKS_PREFIX, linksModdleDescriptor } from './linksModdle';
 
 interface ILinting {
   update: () => void;
@@ -57,7 +58,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElement<IBpmnModelerProps> {
-  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, liveValidation = true, onDirtyChange, saveHandleRef, zoomHandleRef, linkResolver, decisionResolver, onOpenLink, commentCounts, badgeTitle, onSelectElement, labelResolverRef } = props;
+  const { service, fileUrl, isDarkTheme, backgroundColor, textColor, fill, liveValidation = true, onDirtyChange, saveHandleRef, zoomHandleRef, linkResolver, decisionResolver, onOpenLink, commentCounts, badgeTitle, onSelectElement, labelResolverRef, linksHandleRef, linkBadgeTitle, onLinksChanged } = props;
   const liveValidationRef: React.MutableRefObject<boolean> = React.useRef<boolean>(liveValidation);
   liveValidationRef.current = liveValidation;
   const resolverRef = React.useRef(linkResolver);
@@ -73,6 +74,10 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
   selectRef.current = onSelectElement;
   const badgeTitleRef = React.useRef(badgeTitle);
   badgeTitleRef.current = badgeTitle;
+  const linkBadgeTitleRef = React.useRef(linkBadgeTitle);
+  linkBadgeTitleRef.current = linkBadgeTitle;
+  const linksChangedRef = React.useRef(onLinksChanged);
+  linksChangedRef.current = onLinksChanged;
   const refreshCommentsRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
 
   React.useEffect(() => { refreshCommentsRef.current?.(); }, [commentCounts]);
@@ -149,6 +154,7 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
 
     let cancelled: boolean = false;
     const modeler: Modeler = new Modeler({
+      moddleExtensions: { [LINKS_PREFIX]: linksModdleDescriptor },
       container,
       keyboard: { bindTo: container },
       additionalModules: [lintModule],
@@ -172,13 +178,19 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
       name => strings.OpenCalledProcess.replace('{0}', name), 'bpmn:BusinessRuleTask'
     );
     refreshLinksRef.current = () => { refreshProcessLinks(); refreshDecisionLinks(); };
-    const comments = installElementComments(
-      modeler as never, () => commentCountsRef.current ?? new Map(), () => selectRef.current,
-      n => badgeTitleRef.current?.(n) ?? String(n)
-    );
+    const comments = installElementDetails(modeler as never, 'bpmn', {
+      getCommentCounts: () => commentCountsRef.current ?? new Map(),
+      getSelect: () => selectRef.current,
+      getCommentBadgeTitle: () => badgeTitleRef.current,
+      getLinkBadgeTitle: () => linkBadgeTitleRef.current,
+      getOnLinksChanged: () => linksChangedRef.current
+    });
     refreshCommentsRef.current = comments.refresh;
     if (labelResolverRef) {
       labelResolverRef.current = comments.getLabel;
+    }
+    if (linksHandleRef) {
+      linksHandleRef.current = comments.links;
     }
 
     if (zoomHandleRef) {

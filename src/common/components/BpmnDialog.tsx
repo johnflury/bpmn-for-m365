@@ -23,8 +23,9 @@ import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { IZoomHandle } from './IBpmnViewerProps';
 import BpmnViewer from './BpmnViewer';
 import BpmnModeler from './BpmnModeler';
-import CommentsPanel from './CommentsPanel';
-import type { ElementLabelResolver, IElementSelection } from './elementComments';
+import ElementPanel from './ElementPanel';
+import type { ILinksAdapter, IElementLink } from './elementLinks';
+import type { ElementLabelResolver, IElementSelection } from './elementDetails';
 
 // Loaded on demand so dmn-js is only fetched when a decision is opened from a diagram.
 const DmnDiagram = React.lazy(() => import(/* webpackChunkName: 'dmn-diagram' */ './DmnDiagram'));
@@ -70,6 +71,8 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
   const [commentsOpen, setCommentsOpen] = React.useState<boolean>(false);
   const [selection, setSelection] = React.useState<IElementSelection | undefined>();
   const labelResolverRef: React.MutableRefObject<ElementLabelResolver | undefined> = React.useRef();
+  const linksHandleRef: React.MutableRefObject<ILinksAdapter | undefined> = React.useRef();
+  const [, setLinksVersion] = React.useState<number>(0);
   const commentsRef: React.MutableRefObject<IElementComment[]> = React.useRef<IElementComment[]>([]);
   commentsRef.current = comments;
 
@@ -105,7 +108,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
 
   const selectElement: (s: IElementSelection | undefined) => void = React.useCallback((s: IElementSelection | undefined) => {
     setSelection(s);
-    if (s && commentsRef.current.some(c => c.elementId === s.id)) {
+    if (s && (commentsRef.current.some(c => c.elementId === s.id) || (linksHandleRef.current?.getLinks(s.id).length ?? 0) > 0)) {
       setCommentsOpen(true);
     }
   }, []);
@@ -134,7 +137,15 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
     commentCounts,
     badgeTitle: (n: number) => strings.CommentBadgeTitle.replace('{0}', String(n)),
     onSelectElement: selectElement,
-    labelResolverRef
+    labelResolverRef,
+    linksHandleRef,
+    linkBadgeTitle: (n: number) => strings.LinkBadgeTitle.replace('{0}', String(n)),
+    onLinksChanged: () => setLinksVersion(v => v + 1)
+  };
+
+  const setElementLinks: (elementId: string, links: IElementLink[]) => void = (elementId, links) => {
+    linksHandleRef.current?.setLinks(elementId, links);
+    setLinksVersion(v => v + 1);
   };
 
   const close: (poppedAlready: boolean) => void = React.useCallback((poppedAlready: boolean) => {
@@ -188,13 +199,13 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
     let cancelled: boolean = false;
     setLinkResolver(undefined);
     setDecisionResolver(undefined);
-    if (isDmn) {
-      return undefined;
-    }
     const folder: string = fileUrl.substring(0, fileUrl.lastIndexOf('/'));
     service.getFolderFiles(folder)
       .then(files => {
         if (cancelled) {
+          return;
+        }
+        if (isDmn) {
           return;
         }
         const byName: Map<string, ICalledFile> = new Map();
@@ -301,7 +312,7 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
               <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 4 }}>
                 <Button size="small" appearance={commentsOpen ? 'primary' : 'subtle'} icon={<CommentRegular />}
                   onClick={() => setCommentsOpen(o => !o)}>
-                  {comments.length > 0 ? `${strings.CommentsButton} (${comments.length})` : strings.CommentsButton}
+                  {comments.length > 0 ? `${strings.DetailsButton} (${comments.length})` : strings.DetailsButton}
                 </Button>
                 {mode === 'edit' && !isDmn && (
                   <Checkbox
@@ -371,7 +382,13 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
               )}
               </div>
               {commentsOpen && (
-                <CommentsPanel
+                <ElementPanel
+                  links={selection ? (linksHandleRef.current?.getLinks(selection.id) ?? []) : []}
+                  canEditLinks={mode === 'edit'}
+                  service={service}
+                  fileUrl={fileUrl}
+                  onSetLinks={setElementLinks}
+                  onOpenDiagram={openCalledFile}
                   comments={comments}
                   loading={commentsLoading}
                   error={commentsError}

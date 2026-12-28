@@ -24,7 +24,8 @@ import styles from './DmnDiagram.module.scss';
 import type { IDmnDiagramProps } from './IDmnDiagramProps';
 import { BpmnConflictError } from '../services/BpmnService';
 import { fitViewport } from './fitViewport';
-import { installElementComments } from './elementComments';
+import { installElementDetails } from './elementDetails';
+import { LINKS_PREFIX, linksModdleDescriptor } from './linksModdle';
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -35,7 +36,7 @@ type ICanvas = { zoom: (v?: number | string) => number };
 
 // Shows a DMN file (DRD, decision tables, literal expressions) read-only or editable.
 export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<IDmnDiagramProps> {
-  const { service, fileUrl, editable, borderColor, onDirtyChange, onZoomSupportedChange, zoomHandleRef, saveHandleRef, commentCounts, badgeTitle, onSelectElement, labelResolverRef } = props;
+  const { service, fileUrl, editable, borderColor, onDirtyChange, onZoomSupportedChange, zoomHandleRef, saveHandleRef, commentCounts, badgeTitle, onSelectElement, labelResolverRef, linksHandleRef, linkBadgeTitle, onLinksChanged } = props;
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const dmnRef: React.MutableRefObject<DmnModeler | undefined> = React.useRef<DmnModeler | undefined>();
@@ -56,6 +57,10 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
   selectRef.current = onSelectElement;
   const badgeTitleRef = React.useRef(badgeTitle);
   badgeTitleRef.current = badgeTitle;
+  const linkBadgeTitleRef = React.useRef(linkBadgeTitle);
+  linkBadgeTitleRef.current = linkBadgeTitle;
+  const linksChangedRef = React.useRef(onLinksChanged);
+  linksChangedRef.current = onLinksChanged;
   const refreshCommentsRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
 
   React.useEffect(() => { refreshCommentsRef.current?.(); }, [commentCounts]);
@@ -107,8 +112,8 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
 
     let cancelled: boolean = false;
     const dmn: DmnModeler = editable
-      ? new DmnModeler({ container })
-      : new DmnNavigatedViewer({ container });
+      ? new DmnModeler({ container, moddleExtensions: { [LINKS_PREFIX]: linksModdleDescriptor } })
+      : new DmnNavigatedViewer({ container, moddleExtensions: { [LINKS_PREFIX]: linksModdleDescriptor } });
     dmnRef.current = dmn;
 
     const activeCanvas: () => ICanvas | undefined = () =>
@@ -130,16 +135,23 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
       };
     }
 
-    dmn.on('viewer.created', ({ viewer, type }) => {
+    dmn.on('viewer.created', ({ viewer }) => {
       viewer?.on('commandStack.changed', () => setDirty(true));
-      if (viewer && type === 'drd') {
-        const comments = installElementComments(
-          viewer, () => commentCountsRef.current ?? new Map(), () => selectRef.current,
-          n => badgeTitleRef.current?.(n) ?? String(n)
-        );
+      // The event's own `type` is the event name, so the DRD viewer is recognised by its diagram-js overlays.
+      if (viewer && viewer.get('overlays', false)) {
+        const comments = installElementDetails(viewer as never, 'dmn', {
+          getCommentCounts: () => commentCountsRef.current ?? new Map(),
+          getSelect: () => selectRef.current,
+          getCommentBadgeTitle: () => badgeTitleRef.current,
+          getLinkBadgeTitle: () => linkBadgeTitleRef.current,
+          getOnLinksChanged: () => linksChangedRef.current
+        });
         refreshCommentsRef.current = comments.refresh;
         if (labelResolverRef) {
           labelResolverRef.current = comments.getLabel;
+        }
+        if (linksHandleRef) {
+          linksHandleRef.current = comments.links;
         }
       }
     });

@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import type { IElementCommentsProps } from './elementComments';
+import type { IElementCommentsProps } from './elementDetails';
 import type { CalledFileResolver, ICalledFile } from './callActivityLinks';
 import type { BpmnService } from '../services/BpmnService';
 

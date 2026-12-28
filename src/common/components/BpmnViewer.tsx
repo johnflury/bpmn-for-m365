@@ -17,7 +17,8 @@ import styles from './BpmnViewer.module.scss';
 import type { IBpmnViewerProps } from './IBpmnViewerProps';
 import { fitViewport } from './fitViewport';
 import { installCallActivityLinks } from './callActivityLinks';
-import { installElementComments } from './elementComments';
+import { installElementDetails } from './elementDetails';
+import { LINKS_PREFIX, linksModdleDescriptor } from './linksModdle';
 
 function getErrorMessage(error: unknown): string {
   const e: { message?: string } = (error ?? {}) as { message?: string };
@@ -25,7 +26,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<IBpmnViewerProps> {
-  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef, linkResolver, decisionResolver, onOpenLink, commentCounts, badgeTitle, onSelectElement, labelResolverRef } = props;
+  const { service, fileUrl, fullPage, fill, isDarkTheme, backgroundColor, textColor, zoomHandleRef, linkResolver, decisionResolver, onOpenLink, commentCounts, badgeTitle, onSelectElement, labelResolverRef, linksHandleRef, linkBadgeTitle, onLinksChanged } = props;
 
   const containerRef: React.RefObject<HTMLDivElement> = React.useRef<HTMLDivElement>(null);
   const [xml, setXml] = React.useState<string | undefined>();
@@ -44,6 +45,10 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
   selectRef.current = onSelectElement;
   const badgeTitleRef = React.useRef(badgeTitle);
   badgeTitleRef.current = badgeTitle;
+  const linkBadgeTitleRef = React.useRef(linkBadgeTitle);
+  linkBadgeTitleRef.current = linkBadgeTitle;
+  const linksChangedRef = React.useRef(onLinksChanged);
+  linksChangedRef.current = onLinksChanged;
   const refreshCommentsRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
 
   React.useEffect(() => { refreshCommentsRef.current?.(); }, [commentCounts]);
@@ -87,6 +92,7 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
 
     let cancelled: boolean = false;
     const viewer: NavigatedViewer = new NavigatedViewer({
+      moddleExtensions: { [LINKS_PREFIX]: linksModdleDescriptor },
       container,
       bpmnRenderer: {
         defaultFillColor: backgroundColor,
@@ -104,13 +110,19 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
     );
     refreshLinksRef.current = () => { refreshProcessLinks(); refreshDecisionLinks(); };
 
-    const comments = installElementComments(
-      viewer as never, () => commentCountsRef.current ?? new Map(), () => selectRef.current,
-      n => badgeTitleRef.current?.(n) ?? String(n)
-    );
+    const comments = installElementDetails(viewer as never, 'bpmn', {
+      getCommentCounts: () => commentCountsRef.current ?? new Map(),
+      getSelect: () => selectRef.current,
+      getCommentBadgeTitle: () => badgeTitleRef.current,
+      getLinkBadgeTitle: () => linkBadgeTitleRef.current,
+      getOnLinksChanged: () => linksChangedRef.current
+    });
     refreshCommentsRef.current = comments.refresh;
     if (labelResolverRef) {
       labelResolverRef.current = comments.getLabel;
+    }
+    if (linksHandleRef) {
+      linksHandleRef.current = comments.links;
     }
 
     if (zoomHandleRef) {
