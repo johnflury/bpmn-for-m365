@@ -25,6 +25,12 @@ export class BpmnConflictError extends Error {
   }
 }
 
+export interface IFolderEntry {
+  name: string;
+  serverRelativeUrl: string;
+  isFolder: boolean;
+}
+
 export interface IBpmnFileInfo {
   serverRelativeUrl: string;
   name: string;
@@ -79,6 +85,32 @@ export class BpmnService {
     const files: { Name: string; ServerRelativeUrl: string }[] = await this._sp.web
       .getFolderByServerRelativePath(folderServerRelativeUrl).files.select('Name', 'ServerRelativeUrl')();
     return files.map(f => ({ name: f.Name, serverRelativeUrl: f.ServerRelativeUrl }));
+  }
+
+  // Subfolders and files of a folder, for the document picker.
+  public async getFolderEntries(folderServerRelativeUrl: string): Promise<IFolderEntry[]> {
+    const folder = this._sp.web.getFolderByServerRelativePath(folderServerRelativeUrl);
+    const [folders, files] = await Promise.all([
+      folder.folders.select('Name', 'ServerRelativeUrl')() as Promise<{ Name: string; ServerRelativeUrl: string }[]>,
+      folder.files.select('Name', 'ServerRelativeUrl')() as Promise<{ Name: string; ServerRelativeUrl: string }[]>
+    ]);
+    const byName: (a: IFolderEntry, b: IFolderEntry) => number = (a, b) => a.name.localeCompare(b.name);
+    return [
+      ...folders.filter(f => f.Name !== 'Forms').map(f => ({ name: f.Name, serverRelativeUrl: f.ServerRelativeUrl, isFolder: true })).sort(byName),
+      ...files.map(f => ({ name: f.Name, serverRelativeUrl: f.ServerRelativeUrl, isFolder: false })).sort(byName)
+    ];
+  }
+
+  // Root folder of the document library that contains the given folder; undefined if it cannot be determined.
+  public async getLibraryRoot(folderServerRelativeUrl: string): Promise<string | undefined> {
+    try {
+      const item: { ParentList?: { RootFolder?: { ServerRelativeUrl?: string } } } = await this._sp.web
+        .getFolderByServerRelativePath(folderServerRelativeUrl).listItemAllFields
+        .select('ParentList/RootFolder/ServerRelativeUrl').expand('ParentList/RootFolder')();
+      return item.ParentList?.RootFolder?.ServerRelativeUrl;
+    } catch {
+      return undefined;
+    }
   }
 
   public getFileText(serverRelativeUrl: string): Promise<string> {
