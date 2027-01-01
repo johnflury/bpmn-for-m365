@@ -6,6 +6,7 @@ import '@pnp/sp/folders';
 import '@pnp/sp/items';
 import '@pnp/sp/comments';
 import type { BaseComponentContext } from '@microsoft/sp-component-base';
+import * as strings from 'BpmnCommonStrings';
 
 export interface ILibraryInfo {
   id: string;
@@ -53,9 +54,12 @@ const MAX_FILES: number = 500;
 
 export class BpmnService {
   private readonly _sp: SPFI;
+  // Language of the SharePoint UI (not the browser), e.g. "de-DE".
+  public readonly locale: string | undefined;
 
   public constructor(context: BaseComponentContext) {
     this._sp = spfi().using(SPFx(context));
+    this.locale = context.pageContext.cultureInfo.currentUICultureName || undefined;
   }
 
   public async getLibraries(): Promise<ILibraryInfo[]> {
@@ -136,7 +140,7 @@ export class BpmnService {
     return this._getEtag(serverRelativeUrl);
   }
 
-  // Creates "<name> (copy <timestamp>).<ext>" next to the original (.bpmn or .dmn); returns the new file name.
+  // Creates "<name> (<copy label> <timestamp>).<ext>" next to the original (.bpmn or .dmn); returns the new file name.
   public async saveCopy(serverRelativeUrl: string, content: string): Promise<string> {
     const slash: number = serverRelativeUrl.lastIndexOf('/');
     const folder: string = serverRelativeUrl.substring(0, slash);
@@ -147,7 +151,7 @@ export class BpmnService {
     const pad: (n: number) => string = n => String(n).padStart(2, '0');
     const stamp: string = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-` +
       `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-    const copyName: string = `${name} (copy ${stamp}).${ext}`;
+    const copyName: string = `${name} (${strings.CopyFileLabel} ${stamp}).${ext}`;
     await this._sp.web.getFolderByServerRelativePath(folder).files.addUsingPath(copyName, content, { Overwrite: false });
     return copyName;
   }

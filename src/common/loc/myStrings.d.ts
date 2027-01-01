@@ -1,5 +1,6 @@
 declare interface IBpmnCommonStrings {
   NoFileSelected: string;
+  CopyFileLabel: string;
   Loading: string;
   ErrorTitle: string;
   LoadFileError: string;
@@ -52,6 +53,48 @@ declare interface IBpmnCommonStrings {
   ShowAllCommentsButton: string;
   RemovedElement: string;
   CommentBadgeTitle: string;
+  ElementWithName: string;
+  ElementType_Task: string;
+  ElementType_UserTask: string;
+  ElementType_ServiceTask: string;
+  ElementType_ScriptTask: string;
+  ElementType_BusinessRuleTask: string;
+  ElementType_SendTask: string;
+  ElementType_ReceiveTask: string;
+  ElementType_ManualTask: string;
+  ElementType_CallActivity: string;
+  ElementType_SubProcess: string;
+  ElementType_AdHocSubProcess: string;
+  ElementType_Transaction: string;
+  ElementType_StartEvent: string;
+  ElementType_EndEvent: string;
+  ElementType_IntermediateCatchEvent: string;
+  ElementType_IntermediateThrowEvent: string;
+  ElementType_BoundaryEvent: string;
+  ElementType_ExclusiveGateway: string;
+  ElementType_ParallelGateway: string;
+  ElementType_InclusiveGateway: string;
+  ElementType_EventBasedGateway: string;
+  ElementType_ComplexGateway: string;
+  ElementType_DataObjectReference: string;
+  ElementType_DataStoreReference: string;
+  ElementType_Participant: string;
+  ElementType_Lane: string;
+  ElementType_Group: string;
+  ElementType_TextAnnotation: string;
+  ElementType_SequenceFlow: string;
+  ElementType_MessageFlow: string;
+  ElementType_Association: string;
+  ElementType_Process: string;
+  ElementType_Collaboration: string;
+  ElementType_Decision: string;
+  ElementType_InputData: string;
+  ElementType_BusinessKnowledgeModel: string;
+  ElementType_KnowledgeSource: string;
+  ElementType_Definitions: string;
+  ElementType_InformationRequirement: string;
+  ElementType_KnowledgeRequirement: string;
+  ElementType_AuthorityRequirement: string;
   CommentsError: string;
 }
 

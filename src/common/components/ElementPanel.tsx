@@ -43,6 +43,16 @@ function BrokenLinkMarker(props: { title: string }): React.ReactElement {
   );
 }
 
+// An invalid or empty locale makes toLocaleString throw, which would unmount the whole dialog.
+function formatDate(value: string, locale: string | undefined): string {
+  const date: Date = new Date(value);
+  try {
+    return date.toLocaleString(locale || undefined);
+  } catch {
+    return date.toLocaleString();
+  }
+}
+
 export default function ElementPanel(props: IElementPanelProps): React.ReactElement<IElementPanelProps> {
   const { links, canEditLinks, onOpenDiagram, service, fileUrl, onSetLinks, comments, loading, error, selection, getLabel, onAdd, onDelete, onShowAll, onClose } = props;
   const [text, setText] = React.useState<string>('');
@@ -104,11 +114,6 @@ export default function ElementPanel(props: IElementPanelProps): React.ReactElem
         </Text>
         <Button size="small" appearance="subtle" aria-label={strings.CloseButton} icon={<DismissRegular />} onClick={onClose} />
       </div>
-      {selection && (
-        <Button size="small" appearance="transparent" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={onShowAll}>
-          {strings.ShowAllCommentsButton}
-        </Button>
-      )}
       {error && (
         <MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar>
       )}
@@ -167,13 +172,18 @@ export default function ElementPanel(props: IElementPanelProps): React.ReactElem
               <Text size={200} weight="semibold">{getLabel?.(c.elementId) ?? strings.RemovedElement}</Text>
             )}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-              <Text size={200}>{c.authorName} · {new Date(c.createdDate).toLocaleString()}</Text>
+              <Text size={200}>{c.authorName} · {formatDate(c.createdDate, service.locale)}</Text>
               <Button size="small" appearance="subtle" disabled={busy} aria-label={strings.DeleteCommentButton}
                 title={strings.DeleteCommentButton} icon={<DeleteRegular />} onClick={() => remove(c.id)} />
             </div>
             <Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{c.text}</Text>
           </div>
         ))}
+        {selection && (
+          <Button size="small" appearance="transparent" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={onShowAll}>
+            {strings.ShowAllCommentsButton}
+          </Button>
+        )}
       </div>
       {selection ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

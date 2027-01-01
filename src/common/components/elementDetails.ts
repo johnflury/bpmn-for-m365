@@ -1,3 +1,4 @@
+import * as strings from 'BpmnCommonStrings';
 import { createLinksAdapter } from './elementLinks';
 import type { ILinksAdapter } from './elementLinks';
 
@@ -43,8 +44,22 @@ const LINK_SVG: string = '<svg xmlns="http://www.w3.org/2000/svg" width="14" hei
 
 const CHAT_SVG: string = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2C5.58 2 2 5.13 2 9c0 1.95.9 3.7 2.35 4.97-.1 1.1-.6 2.1-1.35 2.78 1.8-.1 3.3-.7 4.4-1.55.8.2 1.65.3 2.6.3 4.42 0 8-3.13 8-7S14.42 2 10 2z"/></svg>';
 
+// "Business rule task", or the camel-case type name split into words when no translation exists.
+function typeLabelOf(element: IDiagramElement): string {
+  const key: string = element.type.replace(/^[a-z]+:/i, '');
+  const translated: string | undefined = (strings as unknown as Record<string, string | undefined>)[`ElementType_${key}`];
+  if (translated) {
+    return translated;
+  }
+  const words: string = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// Type and name, e.g. Exclusive gateway "Application complete?"; just the type for unnamed elements.
 function labelOf(element: IDiagramElement): string {
-  return element.businessObject?.name?.replace(/\s+/g, ' ').trim() || element.type.replace(/^[a-z]+:/i, '');
+  const type: string = typeLabelOf(element);
+  const name: string = element.businessObject?.name?.replace(/\s+/g, ' ').trim() ?? '';
+  return name ? (strings.ElementWithName ?? '{0} "{1}"').replace('{0}', type).replace('{1}', () => name) : type;
 }
 
 /**

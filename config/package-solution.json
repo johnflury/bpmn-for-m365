@@ -15,10 +15,10 @@
     },
     "metadata": {
       "shortDescription": {
-        "default": "bpmn-for-m365 description"
+        "default": "View and edit BPMN 2.0 diagrams and DMN decisions directly from SharePoint document libraries."
       },
       "longDescription": {
-        "default": "bpmn-for-m365 description"
+        "default": "Adds Show BPMN diagram and Show DMN decision commands to document libraries. Opens .bpmn and .dmn files in a viewer and editor with links, comments and live validation."
       },
       "screenshotPaths": [],
       "videoUrl": "",
