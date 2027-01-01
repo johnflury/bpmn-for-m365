@@ -13,6 +13,8 @@ export interface IDocumentPickerProps {
 
 const parentOf: (url: string) => string = url => url.substring(0, url.lastIndexOf('/'));
 
+const encodePath: (url: string) => string = url => url.split('/').map(encodeURIComponent).join('/');
+
 // Browses the document library of the open diagram (starting in its folder) and returns the chosen file.
 export default function DocumentPicker(props: IDocumentPickerProps): React.ReactElement<IDocumentPickerProps> {
   const { service, fileUrl, onPick } = props;
@@ -40,6 +42,7 @@ export default function DocumentPicker(props: IDocumentPickerProps): React.React
     return () => { cancelled = true; };
   }, [service, folder]);
 
+  const visibleEntries: IFolderEntry[] = entries.filter(e => e.isFolder || e.serverRelativeUrl.toLowerCase() !== fileUrl.toLowerCase());
   const canGoUp: boolean = !!root && folder.toLowerCase() !== root.toLowerCase();
   const shownPath: string = root && folder.toLowerCase().startsWith(root.toLowerCase())
     ? folder.substring(root.lastIndexOf('/')) : folder;
@@ -54,12 +57,12 @@ export default function DocumentPicker(props: IDocumentPickerProps): React.React
       <div style={{ maxHeight: 200, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
         {loading && <Spinner size="tiny" label={strings.Loading} />}
         {failed && <Text size={200}>{strings.PickerLoadFailed}</Text>}
-        {!loading && !failed && entries.length === 0 && <Text size={200} italic>{strings.PickerEmpty}</Text>}
-        {!loading && entries.map(e => (
+        {!loading && !failed && visibleEntries.length === 0 && <Text size={200} italic>{strings.PickerEmpty}</Text>}
+        {!loading && visibleEntries.map(e => (
           <Button key={e.serverRelativeUrl} size="small" appearance="subtle"
             style={{ justifyContent: 'flex-start', fontWeight: 'normal', textAlign: 'left' }}
             icon={e.isFolder ? <FolderRegular /> : <DocumentRegular />}
-            onClick={() => (e.isFolder ? setFolder(e.serverRelativeUrl) : onPick(e.name, e.serverRelativeUrl))}>
+            onClick={() => (e.isFolder ? setFolder(e.serverRelativeUrl) : onPick(e.name, encodePath(e.serverRelativeUrl)))}>
             {e.name}
           </Button>
         ))}

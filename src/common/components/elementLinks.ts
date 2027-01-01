@@ -43,8 +43,12 @@ export function normalizeHref(input: string): string | undefined {
   if (!value) {
     return undefined;
   }
-  if (/^https?:\/\/\S+$/i.test(value) || /^\/(?!\/)\S*$/.test(value)) {
+  if (/^https?:\/\/\S+$/i.test(value)) {
     return value;
+  }
+  // SharePoint paths often contain spaces ("Shared Documents"); store them URL-encoded.
+  if (/^\/(?!\/)[^\n\r\t]*$/.test(value)) {
+    return value.replace(/ /g, '%20');
   }
   if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('//')) {
     return undefined;
