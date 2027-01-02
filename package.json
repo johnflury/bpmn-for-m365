@@ -26,8 +26,10 @@
     "bpmn-js-bpmnlint": "0.25.0",
     "bpmnlint": "12.2.0",
     "dmn-js": "18.2.0",
+    "jspdf": "^4.2.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "svg2pdf.js": "^2.10.0",
     "tslib": "2.3.1"
   },
   "devDependencies": {

@@ -131,7 +131,11 @@ export default function DmnDiagram(props: IDmnDiagramProps): React.ReactElement<
       zoomHandleRef.current = {
         zoomIn: () => { const c: ICanvas | undefined = activeCanvas(); c?.zoom(c.zoom() * 1.25); },
         zoomOut: () => { const c: ICanvas | undefined = activeCanvas(); c?.zoom(c.zoom() / 1.25); },
-        fit: () => fitCanvas()
+        fit: () => fitCanvas(),
+        getSvg: async () => {
+          const viewer: unknown = dmn.getActiveView()?.type === 'drd' ? dmn.getActiveViewer() : undefined;
+          return viewer ? (await (viewer as { saveSVG: () => Promise<{ svg: string }> }).saveSVG()).svg : undefined;
+        }
       };
     }
 

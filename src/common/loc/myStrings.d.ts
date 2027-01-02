@@ -16,6 +16,8 @@ declare interface IBpmnCommonStrings {
   SaveCopyButton: string;
   SavedCopy: string;
   CloseButton: string;
+  ExportPdfButton: string;
+  ExportPdfError: string;
   ZoomInButton: string;
   ZoomOutButton: string;
   ZoomFitButton: string;
