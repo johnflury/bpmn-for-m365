@@ -130,7 +130,8 @@ export default function BpmnViewer(props: IBpmnViewerProps): React.ReactElement<
       zoomHandleRef.current = {
         zoomIn: () => canvas.zoom(canvas.zoom() * 1.25),
         zoomOut: () => canvas.zoom(canvas.zoom() / 1.25),
-        fit: () => fitViewport(canvas as never)
+        fit: () => fitViewport(canvas as never),
+        getSvg: async () => (viewer as unknown as { saveSVG: () => Promise<{ svg: string }> }).saveSVG().then(r => r.svg)
       };
     }
     const fit: () => void = () => {

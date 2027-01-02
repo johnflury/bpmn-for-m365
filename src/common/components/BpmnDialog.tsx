@@ -10,11 +10,13 @@ import {
   DialogTitle,
   FluentProvider,
   IdPrefixProvider,
+  MessageBar,
+  MessageBarBody,
   Spinner,
   webDarkTheme,
   webLightTheme
 } from '@fluentui/react-components';
-import { ArrowLeftRegular, CommentRegular, DismissRegular, EditRegular, SaveRegular, SubtractRegular, AddRegular, ZoomFitRegular } from '@fluentui/react-icons';
+import { ArrowLeftRegular, CommentRegular, DocumentPdfRegular, DismissRegular, EditRegular, SaveRegular, SubtractRegular, AddRegular, ZoomFitRegular } from '@fluentui/react-icons';
 
 import * as strings from 'BpmnCommonStrings';
 import type { BpmnService, IElementComment } from '../services/BpmnService';
@@ -51,6 +53,8 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
   const [history, setHistory] = React.useState<ICalledFile[]>([]);
   const [linkResolver, setLinkResolver] = React.useState<CalledFileResolver | undefined>();
   const [decisionResolver, setDecisionResolver] = React.useState<CalledFileResolver | undefined>();
+  const [exporting, setExporting] = React.useState<boolean>(false);
+  const [exportError, setExportError] = React.useState<string | undefined>();
   const [zoomSupported, setZoomSupported] = React.useState<boolean>(true);
   const pendingActionRef: React.MutableRefObject<(() => void) | undefined> = React.useRef();
   const fileUrl: string = current.url;
@@ -112,6 +116,20 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
       setCommentsOpen(true);
     }
   }, []);
+
+  const exportPdf: () => void = () => {
+    setExporting(true);
+    setExportError(undefined);
+    zoomHandleRef.current?.getSvg?.()
+      .then(async svg => {
+        if (svg) {
+          const { exportSvgAsPdf } = await import(/* webpackChunkName: 'pdf-export' */ './exportPdf');
+          await exportSvgAsPdf(svg, current.name);
+        }
+      })
+      .catch(e => setExportError(strings.ExportPdfError.replace('{0}', (e as { message?: string })?.message ?? String(e))))
+      .finally(() => setExporting(false));
+  };
 
   const addComment: (elementId: string, text: string) => Promise<void> = async (elementId, text) => {
     try {
@@ -310,6 +328,10 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                   icon={<AddRegular />} onClick={() => zoomHandleRef.current?.zoomIn()} />
               </div>
               <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Button size="small" appearance="subtle" icon={<DocumentPdfRegular />}
+                  disabled={exporting || (isDmn && !zoomSupported)} onClick={exportPdf}>
+                  {strings.ExportPdfButton}
+                </Button>
                 <Button size="small" appearance={commentsOpen ? 'primary' : 'subtle'} icon={<CommentRegular />}
                   onClick={() => setCommentsOpen(o => !o)}>
                   {comments.length > 0 ? `${strings.DetailsButton} (${comments.length})` : strings.DetailsButton}
@@ -329,6 +351,9 @@ export default function BpmnDialog(props: IBpmnDialogProps): React.ReactElement<
                 />
               </div>
             </div>
+            {exportError && (
+              <MessageBar intent="error"><MessageBarBody>{exportError}</MessageBarBody></MessageBar>
+            )}
             <DialogContent style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'row' }}>
               <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
               {isDmn ? (

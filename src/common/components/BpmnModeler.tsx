@@ -198,7 +198,8 @@ export default function BpmnModeler(props: IBpmnModelerProps): React.ReactElemen
       zoomHandleRef.current = {
         zoomIn: () => canvas.zoom(canvas.zoom() * 1.25),
         zoomOut: () => canvas.zoom(canvas.zoom() / 1.25),
-        fit: () => fitViewport(canvas as never)
+        fit: () => fitViewport(canvas as never),
+        getSvg: async () => (modeler as unknown as { saveSVG: () => Promise<{ svg: string }> }).saveSVG().then(r => r.svg)
       };
     }
 

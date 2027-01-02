@@ -16,6 +16,8 @@ define([], function() {
     "SaveCopyButton": "Als Kopie speichern",
     "SavedCopy": "Als Kopie gespeichert: {0}",
     "CloseButton": "Schließen",
+    "ExportPdfButton": "PDF exportieren",
+    "ExportPdfError": "Das PDF konnte nicht exportiert werden: {0}",
     "ZoomInButton": "Vergrößern",
     "ZoomOutButton": "Verkleinern",
     "ZoomFitButton": "An Ansicht anpassen",

@@ -7,6 +7,8 @@ export interface IZoomHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   fit: () => void;
+  // Returns the diagram as SVG, or undefined when the current view cannot be exported.
+  getSvg?: () => Promise<string | undefined>;
 }
 
 export interface IBpmnViewerProps extends IElementCommentsProps {
